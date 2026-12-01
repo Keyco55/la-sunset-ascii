@@ -73,38 +73,6 @@ body {
   height: 100%;
 }
 
-.sound-btn {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  left: 4.5%;
-  z-index: 6;
-  appearance: none;
-  background: rgba(14, 8, 22, 0.36);
-  border: 1px solid rgba(255, 168, 208, 0.24);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.03em;
-  color: #f4b2cf;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: opacity 0.4s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.sound-btn:hover {
-  background: rgba(34, 16, 44, 0.65);
-  border-color: rgba(255, 178, 214, 0.56);
-}
-
-.sound-btn.muted {
-  opacity: 0.55;
-  color: #9e7e92;
-  border-color: rgba(168, 130, 156, 0.22);
-}
-
 .clock {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
@@ -358,8 +326,7 @@ body {
   }
 
   .hud,
-  .clock,
-  .sound-btn {
+  .clock {
     font-size: 10.5px;
   }
 

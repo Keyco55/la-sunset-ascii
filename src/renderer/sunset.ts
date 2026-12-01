@@ -384,7 +384,7 @@ export class LaSunsetRenderer {
       { u0: 0.58, v0: 0.17, speed: 0.009, phase: 3.9 },
     ];
 
-    // Three distinct stepped California palm groves on right coastal bluff (Tall -> Hero -> Smaller 3rd Palm!)
+    // Iconic 2-palm California grove on right bluff (Tall outer silhouette + curved hero palm)
     this.fronds = [
       // Crown 0: Hero curved palm at (0.815, 0.22)
       { x0: 0.815, y0: 0.22, x1: 0.69, y1: 0.14, x2: 0.57, y2: 0.215, droop: 0.066, lenBias: 0.94, phase: 0.2, crownIdx: 0 },
@@ -400,14 +400,6 @@ export class LaSunsetRenderer {
       { x0: 0.918, y0: 0.13, x1: 0.895, y1: 0.04, x2: 0.835, y2: 0.025, droop: 0.04, lenBias: 0.7, phase: 1.4, crownIdx: 1 },
       { x0: 0.92, y0: 0.135, x1: 0.98, y1: 0.085, x2: 1.04, y2: 0.155, droop: 0.044, lenBias: 0.72, phase: 2.3, crownIdx: 1 },
       { x0: 0.92, y0: 0.142, x1: 0.97, y1: 0.17, x2: 1.03, y2: 0.245, droop: 0.042, lenBias: 0.68, phase: 3.1, crownIdx: 1 },
-
-      // Crown 2: Distinct Smaller Young Coastal Palm stepping left of hero palm at (0.718, 0.505)
-      { x0: 0.718, y0: 0.505, x1: 0.635, y1: 0.455, x2: 0.57, y2: 0.505, droop: 0.044, lenBias: 0.72, phase: 0.9, crownIdx: 2 },
-      { x0: 0.718, y0: 0.508, x1: 0.65, y1: 0.495, x2: 0.595, y2: 0.565, droop: 0.04, lenBias: 0.66, phase: 2.1, crownIdx: 2 },
-      { x0: 0.718, y0: 0.5, x1: 0.675, y1: 0.43, x2: 0.625, y2: 0.435, droop: 0.038, lenBias: 0.64, phase: 3.0, crownIdx: 2 },
-      { x0: 0.72, y0: 0.5, x1: 0.735, y1: 0.425, x2: 0.705, y2: 0.405, droop: 0.036, lenBias: 0.6, phase: 1.5, crownIdx: 2 },
-      { x0: 0.722, y0: 0.505, x1: 0.785, y1: 0.46, x2: 0.835, y2: 0.515, droop: 0.042, lenBias: 0.68, phase: 2.7, crownIdx: 2 },
-      { x0: 0.722, y0: 0.51, x1: 0.78, y1: 0.515, x2: 0.825, y2: 0.58, droop: 0.038, lenBias: 0.62, phase: 4.0, crownIdx: 2 },
     ];
   }
 
@@ -994,10 +986,15 @@ export class LaSunsetRenderer {
           const palmShadowX = 0.83 - (v - shoreV) * 0.14 + this.userPanX * 0.12;
           const dTrunkShadow = Math.abs(u - palmShadowX) / 0.1;
           const dCanopyShadow = Math.hypot((u - (0.78 + this.userPanX * 0.12)) * 1.4, (v - 0.87) * 3.8);
+          // Cast shade from sandy parasol & lounge mat on lower-left beach
+          const pSpotX = 0.295 + this.userPanX * 0.11;
+          const pSpotV = shoreV + 0.075 + this.userPanY * 0.22;
+          const dParasolShadow = Math.hypot((u - pSpotX) / 0.095, (v - pSpotV) / 0.032);
           const shadowAmount = clamp(
             Math.max(
               Math.exp(-(dTrunkShadow * dTrunkShadow) * 2.2) * 0.58,
               Math.exp(-(dCanopyShadow * dCanopyShadow) * 2.6) * 0.65,
+              Math.exp(-(dParasolShadow * dParasolShadow) * 2.4) * 0.52,
             ) * (0.4 + 0.6 * sunAlpha),
             0,
             0.75,
@@ -1288,7 +1285,6 @@ export class LaSunsetRenderer {
       const crowns: [number, number][] = [
         [0.815 + pShift + breeze * 0.35, 0.22 + pShiftY],
         [0.918 + pShift * 0.75 + breeze * 0.4, 0.135 + pShiftY],
-        [0.718 + pShift * 0.85 + breeze * 0.55, 0.505 + pShiftY],
       ];
 
       // Trunk 0: Hero curved palm (proportionally anchored without excessive height)
@@ -1322,22 +1318,11 @@ export class LaSunsetRenderer {
         p1y = by;
       }
 
-      // Trunk 2: Distinct Smaller 3rd Young Coastal Palm leaning gently left toward sunset!
-      let p2x = 0.81 + pShift * 0.85;
-      let p2y = 0.89 + pShiftY;
-      for (let i = 1; i <= 36; i++) {
-        const f = i / 36;
-        const [bx, by] = qBez(0.81 + pShift * 0.85, 0.89 + pShiftY, 0.78 + pShift * 0.85, 0.68 + pShiftY, crowns[2][0], crowns[2][1], f);
-        this.drawSegmentUV(p2x, p2y, bx, by, 0.0085 * (1 - f * 0.52), 435, gIdx(i % 3 === 0 ? "=" : "#"), pal.palm, pal.palmRim, sunU, sceneReveal, 0.1);
-        p2x = bx;
-        p2y = by;
-      }
-
-      // Swaying feathered pinnate palm fronds for all 3 stepped crowns
+      // Swaying feathered pinnate palm fronds for both right California palms
       for (let fi = 0; fi < this.fronds.length; fi++) {
         const fr = this.fronds[fi];
         const swShift = Math.sin(nowSec * 1.45 + fr.phase) * 0.01 + breeze * 0.85;
-        const cShift = fr.crownIdx === 0 ? pShift : fr.crownIdx === 1 ? pShift * 0.75 : pShift * 0.85;
+        const cShift = fr.crownIdx === 0 ? pShift : pShift * 0.75;
 
         const x0 = crowns[fr.crownIdx][0];
         const y0 = crowns[fr.crownIdx][1];
@@ -1384,13 +1369,110 @@ export class LaSunsetRenderer {
         this.drawSegmentUV(gu, gv, gu - 0.01, gv - 0.026, 0.001, 360, gIdx("\\"), pal.palm, pal.palmRim, sunU, sceneReveal, 0.1);
         this.drawSegmentUV(gu, gv, gu + 0.012, gv - 0.03, 0.001, 360, gIdx("/"), pal.palm, pal.palmRim, sunU, sceneReveal, 0.1);
       }
+
+      // Coastal Sand Lounge Spot: Striped Beach Parasol + Beach Mat + Two Low Lounge Chairs + Dusk Lantern
+      const bu = 0.275 + pShift * 0.95;
+      const bv = shoreYAt(bu - this.userPanX * 0.09) + 0.072 + pShiftY;
+      const bc = Math.round(bu * cols);
+      const br = Math.round(bv * rows);
+
+      const lanternOn = smooth((duskPower - 0.2) / 0.4);
+      const stripeCoral: Rgb = mixRgb(pal.cloudRim, [242, 92, 134], 0.55);
+      const stripeCream: Rgb = mixRgb(pal.h, [255, 240, 218], 0.5);
+      const chairWood: Rgb = mixRgb(pal.palm, [164, 98, 108], 0.35 + 0.25 * sunAlpha);
+      const lanternWarm: Rgb = [255, 216, 136];
+
+      // 1. Woven Striped Beach Mat laying smoothly across the sandy cove
+      for (let dc = -6; dc <= 6; dc++) {
+        const isStripe = Math.abs(dc) % 2 === 0;
+        const matCol0 = mixRgb(isStripe ? stripeCoral : stripeCream, lanternWarm, lanternOn * 0.22 * (1 - Math.abs(dc) / 7));
+        this.paintCell(bc + dc, br, 348, gIdx(Math.abs(dc) >= 5 ? "-" : "="), matCol0[0] * sceneReveal, matCol0[1] * sceneReveal, matCol0[2] * sceneReveal, lanternOn * 0.08, 0.26);
+        if (Math.abs(dc) <= 5) {
+          const edgeCol = mixRgb(stripeCoral, pal.sandShadow, 0.45);
+          this.paintCell(bc + dc, br + 1, 349, gIdx("-"), edgeCol[0] * sceneReveal, edgeCol[1] * sceneReveal, edgeCol[2] * sceneReveal, 0, 0.18);
+        }
+      }
+
+      // 2. Two Low Angled Beach Sling Chairs flanking the beach mat
+      this.paintCell(bc - 5, br - 1, 344, gIdx("\\"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+      this.paintCell(bc - 4, br - 1, 344, gIdx("_"), stripeCream[0] * 0.9, stripeCream[1] * 0.9, stripeCream[2] * 0.9, 0, 0.24);
+      this.paintCell(bc - 4, br, 344, gIdx("#"), stripeCream[0] * 0.92, stripeCream[1] * 0.92, stripeCream[2] * 0.92, 0, 0.28);
+      this.paintCell(bc - 3, br, 344, gIdx("="), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+
+      this.paintCell(bc + 5, br - 1, 344, gIdx("/"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+      this.paintCell(bc + 4, br - 1, 344, gIdx("_"), stripeCream[0] * 0.9, stripeCream[1] * 0.9, stripeCream[2] * 0.9, 0, 0.24);
+      this.paintCell(bc + 4, br, 344, gIdx("#"), stripeCream[0] * 0.92, stripeCream[1] * 0.92, stripeCream[2] * 0.92, 0, 0.28);
+      this.paintCell(bc + 3, br, 344, gIdx("="), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+
+      // 3. Soft Dusk/Night Beach Lantern resting on mat between chairs
+      if (lanternOn > 0.04) {
+        const pulse = 0.82 + 0.18 * Math.sin(nowSec * 3.4);
+        this.paintCell(
+          bc,
+          br,
+          340,
+          gIdx("✦"),
+          lanternWarm[0] * lanternOn * pulse,
+          lanternWarm[1] * lanternOn * pulse,
+          lanternWarm[2] * lanternOn * pulse,
+          0.38 * lanternOn * pulse,
+          0.38,
+        );
+      }
+
+      // 4. Gently Slanted Beach Parasol Pole & Solid Striped Domed Canopy
+      for (let pyOff = 1; pyOff <= 6; pyOff++) {
+        const pCol = bc + (pyOff >= 4 ? -1 : 0);
+        const pRow = br - pyOff;
+        const pRgb = mixRgb(chairWood, lanternWarm, lanternOn * 0.35 * (1 - pyOff / 7));
+        this.paintCell(pCol, pRow, 346, gIdx(pyOff === 4 ? "\\" : "|"), pRgb[0], pRgb[1], pRgb[2], 0, 0.22);
+      }
+
+      const umbC = bc - 1;
+      const umbBaseR = br - 7;
+      for (let dc = -6; dc <= 6; dc++) {
+        const ad = Math.abs(dc);
+        const domeLift = ad <= 2 ? 2 : ad <= 4 ? 1 : 0;
+        const isCreamStripe = (dc + 8) % 3 === 1;
+        const sunTop = Math.exp(-Math.pow((dc + 2) / 5, 2)) * 0.35;
+        let canRgb = mixRgb(isCreamStripe ? stripeCream : stripeCoral, lanternWarm, lanternOn * 0.2 * (1 - ad / 7));
+        canRgb = mixRgb(canRgb, pal.cloudRim, sunTop * (0.4 + 0.4 * sunAlpha));
+
+        const topRow = umbBaseR - domeLift;
+        for (let rFill = topRow; rFill <= umbBaseR; rFill++) {
+          const isOuterEdge = rFill === topRow;
+          const isUnderside = !isOuterEdge && rFill === umbBaseR;
+          const drawCol = isUnderside
+            ? mixRgb(mixRgb(canRgb, pal.palm, 0.32), lanternWarm, lanternOn * 0.36 * (1 - ad / 6))
+            : canRgb;
+          const glyph =
+            isOuterEdge && ad === 6
+              ? gIdx(dc < 0 ? "/" : "\\")
+              : isUnderside
+                ? gIdx("~")
+                : gIdx(isCreamStripe ? "#" : "*");
+          this.paintCell(
+            umbC + dc,
+            rFill,
+            isOuterEdge ? 336 : 338,
+            glyph,
+            drawCol[0] * sceneReveal,
+            drawCol[1] * sceneReveal,
+            drawCol[2] * sceneReveal,
+            lanternOn * (isUnderside ? 0.14 : 0.08),
+            isUnderside ? 0.34 : 0.42,
+          );
+        }
+      }
+      // Subtle top finial & rim outline tip
+      this.paintCell(umbC, umbBaseR - 3, 335, gIdx("·"), stripeCream[0], stripeCream[1], stripeCream[2], 0, 0.24);
     }
 
     // -------------------------------------------------------------------------
-    // PASS F: Twilight / Night Fireflies & Glowing Dust Motes
+    // PASS F: Twilight / Night Fireflies & Glowing Dust Motes (dusk -> starry night only!)
     // -------------------------------------------------------------------------
-    const moteVis = smooth((0.35 + duskPower * 0.65) - 0.25) * sceneReveal;
-    if (moteVis > 0.05) {
+    const moteVis = smooth((duskPower - 0.12) / 0.48) * sceneReveal;
+    if (moteVis > 0.22) {
       for (let mi = 0; mi < this.motes.length; mi++) {
         const m = this.motes[mi];
         m.u = (m.u + (m.vu + breeze * 0.15) * dt + 1) % 1;
@@ -1401,10 +1483,10 @@ export class LaSunsetRenderer {
         const c = Math.round(m.u * cols);
         const r = Math.round(m.v * rows);
         const pulse = 0.5 + 0.5 * Math.sin(nowSec * m.speed + m.phase);
-        if (pulse < 0.28) continue;
+        if (pulse < 0.35) continue;
         const mRgb: Rgb = m.warm ? [255, 224, 178] : [255, 146, 206];
-        const amp = (0.5 + 0.5 * pulse) * moteVis;
-        this.paintCell(c, r, 250, m.glyph, mRgb[0] * amp, mRgb[1] * amp, mRgb[2] * amp, 0.34 * amp, 0.35);
+        const amp = (0.62 + 0.38 * pulse) * moteVis;
+        this.paintCell(c, r, 250, m.glyph, mRgb[0] * amp, mRgb[1] * amp, mRgb[2] * amp, 0.36 * amp, 0.36);
       }
     }
 

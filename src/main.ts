@@ -1,7 +1,6 @@
 import "./styles.css";
 import { LaSunsetRenderer } from "./renderer/sunset";
 import { CodeConsole } from "./console";
-import { BgmController, type AudioUiState } from "./audio";
 
 function mustEl<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -12,7 +11,6 @@ function mustEl<T extends HTMLElement>(id: string): T {
 const stageEl = mustEl<HTMLElement>("stage");
 const skyStage = mustEl<HTMLElement>("sky-stage");
 const skyCanvas = mustEl<HTMLCanvasElement>("sky-canvas");
-const soundBtn = mustEl<HTMLButtonElement>("sound-btn");
 const clockVal = mustEl<HTMLElement>("clock-val");
 const hintEl = mustEl<HTMLElement>("hint");
 
@@ -27,38 +25,6 @@ const codeBody = mustEl<HTMLElement>("code-body");
 
 const renderer = new LaSunsetRenderer(skyCanvas);
 const codeConsole = new CodeConsole(consolePane, codeBody);
-
-const syncSoundUi = (state: AudioUiState) => {
-  if (state === "muted") {
-    soundBtn.textContent = "♪ muted";
-    soundBtn.classList.add("muted");
-  } else {
-    // Keep clean mute-only affordance while playing or silently queued for browser unlock
-    soundBtn.textContent = "♪ sound";
-    soundBtn.classList.remove("muted");
-  }
-};
-
-const bgm = new BgmController("/audio/good-and-plenty.mp3", syncSoundUi);
-void bgm.tryStart();
-
-// Retry silently once on first screen touch/key if browser autoplay policy deferred playback
-const unlockAudioOnce = () => {
-  if (!bgm.isUserMuted() && bgm.getState() !== "playing") {
-    void bgm.tryStart();
-  }
-  window.removeEventListener("pointerdown", unlockAudioOnce);
-  window.removeEventListener("touchstart", unlockAudioOnce);
-  window.removeEventListener("keydown", unlockAudioOnce);
-};
-window.addEventListener("pointerdown", unlockAudioOnce, { passive: true });
-window.addEventListener("touchstart", unlockAudioOnce, { passive: true });
-window.addEventListener("keydown", unlockAudioOnce);
-
-soundBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  void bgm.toggleMute();
-});
 
 const syncSize = () => {
   const rect = skyStage.getBoundingClientRect();
@@ -83,7 +49,6 @@ let lastY = 0;
 let movedDist = 0;
 
 skyStage.addEventListener("pointerdown", (e) => {
-  if ((e.target as HTMLElement).closest("#sound-btn")) return;
   activePointerId = e.pointerId;
   downX = e.clientX;
   downY = e.clientY;
@@ -134,8 +99,7 @@ skyStage.addEventListener(
   { passive: false },
 );
 
-skyStage.addEventListener("dblclick", (e) => {
-  if ((e.target as HTMLElement).closest("#sound-btn")) return;
+skyStage.addEventListener("dblclick", () => {
   renderer.resetView();
 });
 
@@ -161,8 +125,6 @@ let enteredFullscreen = false;
 let lastHudSync = 0;
 
 const loop = (now: number) => {
-  bgm.tickFallbackVolume(now);
-
   const progress = codeConsole.tick(now);
   renderer.setProgress(progress);
 
