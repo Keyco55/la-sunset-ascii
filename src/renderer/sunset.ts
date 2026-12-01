@@ -62,7 +62,7 @@ interface PalmFrond {
 }
 
 const TAU = Math.PI * 2;
-const CYCLE_SEC = 64.0;
+const CYCLE_SEC = 60.0;
 const HORIZON = 0.485;
 const CHARS = " .·:-=+*ox%#@✦★◈/|\\~_";
 const AT = new Map<string, number>(CHARS.split("").map((c, i) => [c, i]));
@@ -384,27 +384,30 @@ export class LaSunsetRenderer {
       { u0: 0.58, v0: 0.17, speed: 0.009, phase: 3.9 },
     ];
 
-    // Right California headland palm groves — framing ocean/pier cleanly with NO swing clutter
+    // Three distinct stepped California palm groves on right coastal bluff (Tall -> Hero -> Smaller 3rd Palm!)
     this.fronds = [
-      // Crown 0: Hero right palm at (0.81, 0.23)
-      { x0: 0.81, y0: 0.23, x1: 0.68, y1: 0.145, x2: 0.56, y2: 0.225, droop: 0.068, lenBias: 0.96, phase: 0.2, crownIdx: 0 },
-      { x0: 0.81, y0: 0.235, x1: 0.7, y1: 0.21, x2: 0.61, y2: 0.315, droop: 0.06, lenBias: 0.88, phase: 1.1, crownIdx: 0 },
-      { x0: 0.81, y0: 0.225, x1: 0.73, y1: 0.11, x2: 0.64, y2: 0.135, droop: 0.056, lenBias: 0.84, phase: 2.0, crownIdx: 0 },
-      { x0: 0.812, y0: 0.22, x1: 0.81, y1: 0.095, x2: 0.74, y2: 0.06, droop: 0.05, lenBias: 0.76, phase: 2.8, crownIdx: 0 },
-      { x0: 0.815, y0: 0.228, x1: 0.89, y1: 0.125, x2: 0.96, y2: 0.19, droop: 0.056, lenBias: 0.82, phase: 0.9, crownIdx: 0 },
-      { x0: 0.815, y0: 0.238, x1: 0.91, y1: 0.21, x2: 0.99, y2: 0.3, droop: 0.058, lenBias: 0.85, phase: 1.8, crownIdx: 0 },
-      { x0: 0.812, y0: 0.24, x1: 0.88, y1: 0.285, x2: 0.95, y2: 0.39, droop: 0.05, lenBias: 0.76, phase: 3.4, crownIdx: 0 },
+      // Crown 0: Hero curved palm at (0.815, 0.22)
+      { x0: 0.815, y0: 0.22, x1: 0.69, y1: 0.14, x2: 0.57, y2: 0.215, droop: 0.066, lenBias: 0.94, phase: 0.2, crownIdx: 0 },
+      { x0: 0.815, y0: 0.225, x1: 0.71, y1: 0.205, x2: 0.62, y2: 0.305, droop: 0.058, lenBias: 0.86, phase: 1.1, crownIdx: 0 },
+      { x0: 0.815, y0: 0.215, x1: 0.735, y1: 0.105, x2: 0.65, y2: 0.13, droop: 0.054, lenBias: 0.82, phase: 2.0, crownIdx: 0 },
+      { x0: 0.817, y0: 0.21, x1: 0.815, y1: 0.09, x2: 0.75, y2: 0.055, droop: 0.048, lenBias: 0.74, phase: 2.8, crownIdx: 0 },
+      { x0: 0.82, y0: 0.218, x1: 0.89, y1: 0.12, x2: 0.96, y2: 0.185, droop: 0.054, lenBias: 0.8, phase: 0.9, crownIdx: 0 },
+      { x0: 0.82, y0: 0.228, x1: 0.91, y1: 0.205, x2: 0.99, y2: 0.295, droop: 0.056, lenBias: 0.82, phase: 1.8, crownIdx: 0 },
+      { x0: 0.817, y0: 0.23, x1: 0.88, y1: 0.28, x2: 0.95, y2: 0.38, droop: 0.048, lenBias: 0.74, phase: 3.4, crownIdx: 0 },
 
-      // Crown 1: Tall outer silhouette palm at (0.915, 0.15)
-      { x0: 0.915, y0: 0.15, x1: 0.83, y1: 0.085, x2: 0.75, y2: 0.13, droop: 0.048, lenBias: 0.78, phase: 0.5, crownIdx: 1 },
-      { x0: 0.915, y0: 0.145, x1: 0.89, y1: 0.05, x2: 0.83, y2: 0.035, droop: 0.042, lenBias: 0.72, phase: 1.4, crownIdx: 1 },
-      { x0: 0.918, y0: 0.15, x1: 0.98, y1: 0.095, x2: 1.04, y2: 0.165, droop: 0.046, lenBias: 0.74, phase: 2.3, crownIdx: 1 },
-      { x0: 0.918, y0: 0.156, x1: 0.97, y1: 0.18, x2: 1.03, y2: 0.255, droop: 0.044, lenBias: 0.7, phase: 3.1, crownIdx: 1 },
+      // Crown 1: Tallest outer silhouette palm at (0.918, 0.135)
+      { x0: 0.918, y0: 0.135, x1: 0.835, y1: 0.075, x2: 0.76, y2: 0.12, droop: 0.046, lenBias: 0.76, phase: 0.5, crownIdx: 1 },
+      { x0: 0.918, y0: 0.13, x1: 0.895, y1: 0.04, x2: 0.835, y2: 0.025, droop: 0.04, lenBias: 0.7, phase: 1.4, crownIdx: 1 },
+      { x0: 0.92, y0: 0.135, x1: 0.98, y1: 0.085, x2: 1.04, y2: 0.155, droop: 0.044, lenBias: 0.72, phase: 2.3, crownIdx: 1 },
+      { x0: 0.92, y0: 0.142, x1: 0.97, y1: 0.17, x2: 1.03, y2: 0.245, droop: 0.042, lenBias: 0.68, phase: 3.1, crownIdx: 1 },
 
-      // Crown 2: Lower right coastal dune palm at (0.945, 0.38)
-      { x0: 0.945, y0: 0.38, x1: 0.87, y1: 0.335, x2: 0.805, y2: 0.38, droop: 0.042, lenBias: 0.68, phase: 1.2, crownIdx: 2 },
-      { x0: 0.945, y0: 0.375, x1: 0.94, y1: 0.305, x2: 0.885, y2: 0.295, droop: 0.038, lenBias: 0.62, phase: 2.6, crownIdx: 2 },
-      { x0: 0.948, y0: 0.38, x1: 1.0, y1: 0.34, x2: 1.05, y2: 0.39, droop: 0.038, lenBias: 0.64, phase: 3.8, crownIdx: 2 },
+      // Crown 2: Distinct Smaller Young Coastal Palm stepping left of hero palm at (0.718, 0.505)
+      { x0: 0.718, y0: 0.505, x1: 0.635, y1: 0.455, x2: 0.57, y2: 0.505, droop: 0.044, lenBias: 0.72, phase: 0.9, crownIdx: 2 },
+      { x0: 0.718, y0: 0.508, x1: 0.65, y1: 0.495, x2: 0.595, y2: 0.565, droop: 0.04, lenBias: 0.66, phase: 2.1, crownIdx: 2 },
+      { x0: 0.718, y0: 0.5, x1: 0.675, y1: 0.43, x2: 0.625, y2: 0.435, droop: 0.038, lenBias: 0.64, phase: 3.0, crownIdx: 2 },
+      { x0: 0.72, y0: 0.5, x1: 0.735, y1: 0.425, x2: 0.705, y2: 0.405, droop: 0.036, lenBias: 0.6, phase: 1.5, crownIdx: 2 },
+      { x0: 0.722, y0: 0.505, x1: 0.785, y1: 0.46, x2: 0.835, y2: 0.515, droop: 0.042, lenBias: 0.68, phase: 2.7, crownIdx: 2 },
+      { x0: 0.722, y0: 0.51, x1: 0.78, y1: 0.515, x2: 0.825, y2: 0.58, droop: 0.038, lenBias: 0.62, phase: 4.0, crownIdx: 2 },
     ];
   }
 
@@ -680,12 +683,12 @@ export class LaSunsetRenderer {
     const horizonV = HORIZON + this.userPanY * 0.22;
 
     // -------------------------------------------------------------------------
-    // Solar Cycle State across 64s seamless loop (short day -> extended dusk & starry night):
-    //   0..5.5s  : Short Sunny LA Afternoon intro
-    //   5.5..12.5s: Golden Hour Descent (right as mist veil lifts!)
-    //   12.5..36s: Extended 23.5s LA Pink Sunset + Pier & Wheel gradual light-up!
-    //   36..58s  : Extended 22s Starry Bay Night + Crescent Moon + Shooting Star
-    //   58..64s  : Soft Dawn seamlessly looping back to Daylight
+    // Solar Cycle State across 60s seamless loop (ultra brief day -> long dusk & night):
+    //   0..2.8s  : Brief Sunny LA Afternoon intro
+    //   2.8..7.8s: Golden Hour Descent (transitions to Pink Dusk as mist veil lifts!)
+    //   7.8..34.5s: Extended 26.7s LA Pink Sunset + Pier & Wheel gradual ignition!
+    //   34.5..55s: Extended 20.5s Starry Bay Night + Crescent Moon + Shooting Star
+    //   55..60s  : Soft Dawn looping seamlessly back to Daylight
     // -------------------------------------------------------------------------
     const ct = nowSec % CYCLE_SEC;
     let pal: SkyPalette;
@@ -696,42 +699,42 @@ export class LaSunsetRenderer {
     let glitterStrength = 0.72;
     let starAlpha = 0.0;
     let moonAlpha = 0.0;
-    let duskPower = 0.0; // gradual pier boardwalk + Ferris wheel + lifeguard lamp lighting
+    let duskPower = 0.0; // gradual pier boardwalk + Ferris wheel lighting
 
-    if (ct < 5.5) {
-      const f = ct / 5.5;
+    if (ct < 2.8) {
+      const f = ct / 2.8;
       pal = blendPalette(PAL_DAY, PAL_GOLD, f * 0.22);
       phaseLabel = "afternoon";
-      sunVNorm = lerp(0.18, 0.26, f);
+      sunVNorm = lerp(0.19, 0.25, f);
       sunAlpha = 1.0;
       sunBeamAmp = 0.18;
       glitterStrength = 0.85;
       duskPower = 0.0;
-    } else if (ct < 12.5) {
-      const f = (ct - 5.5) / 7.0;
+    } else if (ct < 7.8) {
+      const f = (ct - 2.8) / 5.0;
       pal = blendPalette(PAL_DAY, PAL_GOLD, 0.22 + 0.78 * f);
       phaseLabel = "golden hour";
-      sunVNorm = lerp(0.26, 0.4, smooth(f));
+      sunVNorm = lerp(0.25, 0.4, smooth(f));
       sunAlpha = 1.0;
       sunBeamAmp = lerp(0.2, 0.44, f);
       glitterStrength = 1.0;
-      duskPower = smooth((f - 0.3) / 0.7) * 0.34;
-    } else if (ct < 36.0) {
-      const f = (ct - 12.5) / 23.5;
-      const inPink = smooth(f / 0.22);
-      const towardNight = smooth((f - 0.72) / 0.28);
+      duskPower = smooth((f - 0.25) / 0.75) * 0.34;
+    } else if (ct < 34.5) {
+      const f = (ct - 7.8) / 26.7;
+      const inPink = smooth(f / 0.2);
+      const towardNight = smooth((f - 0.7) / 0.3);
       pal = blendPalette(blendPalette(PAL_GOLD, PAL_PINK, inPink), PAL_NIGHT, towardNight * 0.52);
       phaseLabel = "pink sunset";
       sunVNorm = lerp(0.4, horizonV + 0.055, f);
       sunAlpha = clamp(1 - smooth((sunVNorm - (horizonV - 0.01)) / 0.06), 0, 1);
-      sunBeamAmp = (1 - towardNight * 0.58) * 0.46;
+      sunBeamAmp = (1 - towardNight * 0.58) * 0.48;
       glitterStrength = lerp(1.0, 0.68, towardNight);
-      starAlpha = smooth((f - 0.56) / 0.44) * 0.65;
-      moonAlpha = smooth((f - 0.68) / 0.32) * 0.55;
+      starAlpha = smooth((f - 0.54) / 0.46) * 0.65;
+      moonAlpha = smooth((f - 0.66) / 0.34) * 0.55;
       // Smooth progressive illumination of Santa Monica Pier & Pacific Wheel
-      duskPower = lerp(0.34, 0.98, smooth(f / 0.8));
-    } else if (ct < 58.0) {
-      const f = (ct - 36.0) / 22.0;
+      duskPower = lerp(0.34, 0.98, smooth(f / 0.78));
+    } else if (ct < 55.0) {
+      const f = (ct - 34.5) / 20.5;
       pal = blendPalette(PAL_PINK, PAL_NIGHT, 0.52 + 0.48 * smooth(f / 0.2));
       phaseLabel = "starry night";
       sunVNorm = horizonV + 0.09;
@@ -742,12 +745,12 @@ export class LaSunsetRenderer {
       moonAlpha = 0.55 + 0.45 * smooth(f / 0.2);
       duskPower = 1.0;
     } else {
-      const f = (ct - 58.0) / 6.0;
+      const f = (ct - 55.0) / 5.0;
       const toDawn = smooth(f / 0.5);
       const toDay = smooth((f - 0.5) / 0.5);
       pal = blendPalette(blendPalette(PAL_NIGHT, PAL_DAWN, toDawn), PAL_DAY, toDay);
       phaseLabel = f < 0.6 ? "dawn" : "afternoon";
-      sunVNorm = lerp(horizonV + 0.06, 0.18, smooth(f));
+      sunVNorm = lerp(horizonV + 0.06, 0.19, smooth(f));
       sunAlpha = smooth((f - 0.35) / 0.5);
       sunBeamAmp = 0.18 * toDay;
       glitterStrength = lerp(0.3, 0.85, toDay);
@@ -889,8 +892,11 @@ export class LaSunsetRenderer {
           }
 
           const [skyCol, sunBright] = evalSkyAt(u, v);
+          // Delicate horizon mist softening transition between sea & sky
+          const horizonMist = Math.exp(-Math.pow((horizonV - v) / 0.022, 2)) * 0.18;
+          const mistedCol = mixRgb(skyCol, pal.h, horizonMist);
           const dither = hash2(col * 0.7 + Math.floor(nowSec * 3) * 0.01, row) * 0.14;
-          const lum = (skyCol[0] * 0.3 + skyCol[1] * 0.45 + skyCol[2] * 0.25) / 255;
+          const lum = (mistedCol[0] * 0.3 + mistedCol[1] * 0.45 + mistedCol[2] * 0.25) / 255;
           const skyG =
             sunBright > 0.65
               ? gIdx("@")
@@ -898,9 +904,9 @@ export class LaSunsetRenderer {
                 ? gIdx("#")
                 : SKY_GLYPHS[clamp(Math.floor((lum * 0.85 + dither) * (SKY_GLYPHS.length - 1)), 1, SKY_GLYPHS.length - 2)];
 
-          const r = clamp(skyCol[0] + beamBoost * sunColorHalo[0] * 0.62, 0, 255) * sceneReveal;
-          const g = clamp(skyCol[1] + beamBoost * sunColorHalo[1] * 0.5, 0, 255) * sceneReveal;
-          const b = clamp(skyCol[2] + beamBoost * sunColorHalo[2] * 0.48, 0, 255) * sceneReveal;
+          const r = clamp(mistedCol[0] + beamBoost * sunColorHalo[0] * 0.62, 0, 255) * sceneReveal;
+          const g = clamp(mistedCol[1] + beamBoost * sunColorHalo[1] * 0.5, 0, 255) * sceneReveal;
+          const b = clamp(mistedCol[2] + beamBoost * sunColorHalo[2] * 0.48, 0, 255) * sceneReveal;
           this.paintCell(col, row, 1000, skyG, r, g, b, sunBright > 0.42 ? sunBright * 0.34 * sceneReveal : 0, 0.42);
         } else if (v < shoreV) {
           const waterDepth = clamp((v - horizonV) / Math.max(0.05, shoreV - horizonV), 0, 1);
@@ -946,7 +952,11 @@ export class LaSunsetRenderer {
           }
 
           const surfDist = shoreV - v - 0.006 * Math.sin(u * 26 - nowSec * 1.9);
-          const surfMask = Math.exp(-Math.pow(surfDist / 0.013, 2)) * (0.58 + 0.42 * Math.sin(u * 18 + nowSec * 2.2));
+          const surfDist2 = shoreV - v - 0.028 - 0.005 * Math.cos(u * 21 - nowSec * 1.5);
+          const surfMask = Math.max(
+            Math.exp(-Math.pow(surfDist / 0.012, 2)) * (0.62 + 0.38 * Math.sin(u * 18 + nowSec * 2.2)),
+            Math.exp(-Math.pow(surfDist2 / 0.01, 2)) * 0.46,
+          );
 
           const isGlint = sparkleHit > 0.52;
           const isHighRipple = rippleStrength > 0.26;
@@ -1092,6 +1102,15 @@ export class LaSunsetRenderer {
     // Small classic Santa Monica Pier arcade roof / archway silhouette near pier entrance (u = 0.05..0.11)
     this.drawSegmentUV(0.035 + pShiftX, deckV - 0.015, 0.095 + pShiftX, deckV - 0.015, 0.004, 719, gIdx("="), pierSteel, steelRim, sunU, sceneReveal, 0.14);
     this.drawSegmentUV(0.042 + pShiftX, deckV - 0.005, 0.088 + pShiftX, deckV - 0.005, 0.004, 719, gIdx("#"), pierSteel, steelRim, sunU, sceneReveal, 0.14);
+    if (duskPower > 0.15) {
+      for (let al = 0; al < 4; al++) {
+        const au = 0.044 + al * 0.015 + pShiftX;
+        const lit = smooth((duskPower - 0.12 - al * 0.06) / 0.35);
+        if (lit > 0.05) {
+          this.paintCell(Math.round(au * cols), Math.round((deckV - 0.012) * rows), 717, gIdx("·"), 255 * lit, 198 * lit, 134 * lit, 0.22 * lit, 0.32);
+        }
+      }
+    }
 
     // HERO PACIFIC WHEEL (2.2x bigger & aspect-balanced so spokes, hub & gondolas are unmistakable!)
     const wRU = clamp(0.145, 0.11, 0.165);
@@ -1228,83 +1247,6 @@ export class LaSunsetRenderer {
       }
     }
 
-    // Distant Gliding California Sailboat on Horizon Ocean (u = 0.45 -> 0.72)
-    if (sceneReveal > 0.2) {
-      const boatCycle = ((nowSec * 0.0085 + 0.18) % 1.0);
-      const bu = 0.44 + 0.28 * (0.5 - 0.5 * Math.cos(boatCycle * TAU)) + this.userPanX * 0.06;
-      const boatDir = Math.sin(boatCycle * TAU) >= 0 ? 1 : -1;
-      const bv = horizonV + 0.024 + Math.sin(nowSec * 2.1) * 0.002 + this.userPanY * 0.22;
-      const bc = Math.round(bu * cols);
-      const br = Math.round(bv * rows);
-      const mastCol = mixRgb(pal.palm, [255, 224, 212], 0.32);
-      const sailTint = mixRgb(pal.cloudRim, pal.ml, 0.35);
-      // Hull
-      for (let dc = -2; dc <= 2; dc++) {
-        this.paintCell(bc + dc, br, 705, gIdx(Math.abs(dc) === 2 ? (dc < 0 ? "\\" : "/") : "="), pal.palm[0], pal.palm[1], pal.palm[2], 0, 0.14);
-      }
-      // Mast & Triangular Sail
-      this.paintCell(bc, br - 1, 704, gIdx("|"), mastCol[0], mastCol[1], mastCol[2], 0, 0.2);
-      this.paintCell(bc, br - 2, 704, gIdx("|"), mastCol[0], mastCol[1], mastCol[2], 0, 0.2);
-      this.paintCell(bc, br - 3, 704, gIdx("|"), mastCol[0], mastCol[1], mastCol[2], 0, 0.2);
-      this.paintCell(bc + boatDir, br - 1, 705, gIdx("#"), sailTint[0], sailTint[1], sailTint[2], 0, 0.28);
-      this.paintCell(bc + boatDir * 2, br - 1, 705, gIdx(boatDir > 0 ? "\\" : "/"), sailTint[0], sailTint[1], sailTint[2], 0, 0.25);
-      this.paintCell(bc + boatDir, br - 2, 705, gIdx(boatDir > 0 ? "\\" : "/"), sailTint[0], sailTint[1], sailTint[2], 0, 0.25);
-      // Dusk navigation light at mast top & subtle water reflection
-      if (duskPower > 0.25) {
-        this.paintCell(bc, br - 4, 702, gIdx("·"), 255 * duskPower, 214 * duskPower, 132 * duskPower, 0.25 * duskPower, 0.35);
-      }
-      this.paintCell(bc + boatDir, br + 2, 885, gIdx("~"), sailTint[0] * 0.55, sailTint[1] * 0.55, sailTint[2] * 0.55, 0, 0.3);
-    }
-
-    // Lower-Left Santa Monica Beach Lifeguard Tower (anchors sandy cove below pier!)
-    if (sceneReveal > 0.25) {
-      const pShiftL = this.userPanX * 0.095;
-      const pShiftYL = this.userPanY * 0.22;
-      const lu = 0.185 + pShiftL;
-      const groundV = shoreYAt(lu - this.userPanX * 0.09) + pShiftYL + 0.048;
-      const towerSil = pal.palm;
-      const towerRim = mixRgb(pal.palm, pal.h, 0.42);
-      const lc = Math.round(lu * cols);
-      const lrBase = Math.round(groundV * rows);
-
-      // Stilts resting on beach berm
-      for (let st = 0; st < 2; st++) {
-        this.paintCell(lc - 2, lrBase - st, 430, gIdx("|"), towerSil[0], towerSil[1], towerSil[2], 0, 0.12);
-        this.paintCell(lc + 2, lrBase - st, 430, gIdx("|"), towerSil[0], towerSil[1], towerSil[2], 0, 0.12);
-      }
-      // Deck walkway & slanted entry stairs right
-      for (let dc = -3; dc <= 4; dc++) {
-        this.paintCell(lc + dc, lrBase - 2, 428, gIdx("="), towerRim[0], towerRim[1], towerRim[2], 0, 0.14);
-      }
-      this.paintCell(lc + 4, lrBase - 1, 429, gIdx("\\"), towerSil[0], towerSil[1], towerSil[2], 0, 0.14);
-      this.paintCell(lc + 5, lrBase, 429, gIdx("\\"), towerSil[0], towerSil[1], towerSil[2], 0, 0.14);
-
-      // Cabin walls + sunset-lit / amber night lookout window
-      const winLit = smooth((duskPower - 0.15) / 0.4);
-      const winCol: Rgb = mixRgb(pal.ml, [255, 206, 128], 0.35 + 0.65 * winLit);
-      this.paintCell(lc - 2, lrBase - 3, 426, gIdx("#"), towerSil[0], towerSil[1], towerSil[2], 0, 0.12);
-      this.paintCell(lc + 2, lrBase - 3, 426, gIdx("#"), towerSil[0], towerSil[1], towerSil[2], 0, 0.12);
-      for (let wc = -1; wc <= 1; wc++) {
-        this.paintCell(
-          lc + wc,
-          lrBase - 3,
-          424,
-          gIdx(winLit > 0.35 ? "*" : "="),
-          winCol[0] * (0.5 + 0.5 * winLit),
-          winCol[1] * (0.5 + 0.5 * winLit),
-          winCol[2] * (0.5 + 0.5 * winLit),
-          winLit * 0.28,
-          0.32,
-        );
-      }
-      // Classic pitched lifeguard roof
-      this.paintCell(lc - 2, lrBase - 4, 425, gIdx("/"), towerRim[0], towerRim[1], towerRim[2], 0, 0.14);
-      this.paintCell(lc - 1, lrBase - 4, 425, gIdx("#"), towerRim[0], towerRim[1], towerRim[2], 0, 0.14);
-      this.paintCell(lc, lrBase - 4, 425, gIdx("#"), towerRim[0], towerRim[1], towerRim[2], 0, 0.14);
-      this.paintCell(lc + 1, lrBase - 4, 425, gIdx("#"), towerSil[0], towerSil[1], towerSil[2], 0, 0.12);
-      this.paintCell(lc + 2, lrBase - 4, 425, gIdx("\\"), towerSil[0], towerSil[1], towerSil[2], 0, 0.12);
-    }
-
     // Center Pacific Wheel hub sunburst
     const hubOn = smooth((duskPower - 0.15) / 0.3);
     const hubCol = mixRgb(steelRim, [255, 224, 178], hubOn);
@@ -1345,8 +1287,8 @@ export class LaSunsetRenderer {
 
       const crowns: [number, number][] = [
         [0.815 + pShift + breeze * 0.35, 0.22 + pShiftY],
-        [0.915 + pShift * 0.75 + breeze * 0.4, 0.145 + pShiftY],
-        [0.945 + pShift * 0.8 + breeze * 0.25, 0.4 + pShiftY],
+        [0.918 + pShift * 0.75 + breeze * 0.4, 0.135 + pShiftY],
+        [0.718 + pShift * 0.85 + breeze * 0.55, 0.505 + pShiftY],
       ];
 
       // Trunk 0: Hero curved palm (proportionally anchored without excessive height)
@@ -1369,33 +1311,33 @@ export class LaSunsetRenderer {
         }
       }
 
-      // Trunk 1: Tall outer silhouette palm
-      let p1x = 0.96 + pShift * 0.75;
-      let p1y = 0.86 + pShiftY;
-      for (let i = 1; i <= 40; i++) {
-        const f = i / 40;
-        const [bx, by] = qBez(0.96 + pShift * 0.75, 0.86 + pShiftY, 0.94 + pShift * 0.75, 0.48 + pShiftY, crowns[1][0], crowns[1][1], f);
+      // Trunk 1: Tallest outer silhouette palm
+      let p1x = 0.968 + pShift * 0.75;
+      let p1y = 0.87 + pShiftY;
+      for (let i = 1; i <= 44; i++) {
+        const f = i / 44;
+        const [bx, by] = qBez(0.968 + pShift * 0.75, 0.87 + pShiftY, 0.945 + pShift * 0.75, 0.48 + pShiftY, crowns[1][0], crowns[1][1], f);
         this.drawSegmentUV(p1x, p1y, bx, by, 0.011 * (1 - f * 0.55), 450, gIdx(i % 2 === 0 ? "|" : "#"), pal.palm, pal.palmRim, sunU, sceneReveal, 0.1);
         p1x = bx;
         p1y = by;
       }
 
-      // Trunk 2: Compact coastal bluff palm
-      let p2x = 0.97 + pShift * 0.8;
-      let p2y = 0.82 + pShiftY;
-      for (let i = 1; i <= 32; i++) {
-        const f = i / 32;
-        const [bx, by] = qBez(0.97 + pShift * 0.8, 0.82 + pShiftY, 0.965 + pShift * 0.8, 0.58 + pShiftY, crowns[2][0], crowns[2][1], f);
-        this.drawSegmentUV(p2x, p2y, bx, by, 0.009 * (1 - f * 0.5), 470, gIdx("#"), pal.palm, pal.palmRim, sunU, sceneReveal, 0.1);
+      // Trunk 2: Distinct Smaller 3rd Young Coastal Palm leaning gently left toward sunset!
+      let p2x = 0.81 + pShift * 0.85;
+      let p2y = 0.89 + pShiftY;
+      for (let i = 1; i <= 36; i++) {
+        const f = i / 36;
+        const [bx, by] = qBez(0.81 + pShift * 0.85, 0.89 + pShiftY, 0.78 + pShift * 0.85, 0.68 + pShiftY, crowns[2][0], crowns[2][1], f);
+        this.drawSegmentUV(p2x, p2y, bx, by, 0.0085 * (1 - f * 0.52), 435, gIdx(i % 3 === 0 ? "=" : "#"), pal.palm, pal.palmRim, sunU, sceneReveal, 0.1);
         p2x = bx;
         p2y = by;
       }
 
-      // Swaying feathered pinnate palm fronds for all 3 crowns
+      // Swaying feathered pinnate palm fronds for all 3 stepped crowns
       for (let fi = 0; fi < this.fronds.length; fi++) {
         const fr = this.fronds[fi];
         const swShift = Math.sin(nowSec * 1.45 + fr.phase) * 0.01 + breeze * 0.85;
-        const cShift = fr.crownIdx === 0 ? pShift : fr.crownIdx === 1 ? pShift * 0.75 : pShift * 0.8;
+        const cShift = fr.crownIdx === 0 ? pShift : fr.crownIdx === 1 ? pShift * 0.75 : pShift * 0.85;
 
         const x0 = crowns[fr.crownIdx][0];
         const y0 = crowns[fr.crownIdx][1];

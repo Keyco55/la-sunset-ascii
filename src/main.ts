@@ -168,7 +168,7 @@ const loop = (now: number) => {
 
   if (!enteredFullscreen && progress >= 1) {
     if (codeFinishedAt < 0) codeFinishedAt = now;
-    if (now - codeFinishedAt >= 650) {
+    if (now - codeFinishedAt >= 420) {
       enteredFullscreen = true;
       stageEl.classList.add("fullscreen");
     }
