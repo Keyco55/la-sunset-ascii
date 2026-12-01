@@ -132,19 +132,15 @@ body {
 
 .hint {
   position: absolute;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   right: 4.5%;
   z-index: 6;
-  font-size: 8.5px;
-  letter-spacing: 0.04em;
-  color: rgba(255, 206, 228, 0.56);
-  opacity: 0.85;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  color: rgba(255, 206, 228, 0.72);
+  opacity: 0;
   pointer-events: none;
-  transition: opacity 0.9s ease;
-}
-
-.hint.faded {
-  opacity: 0.26;
+  transition: opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Translucent mist veil overlay over lower shoreline while intro code compiles & runs */
@@ -186,7 +182,7 @@ body {
 }
 
 .stage.fullscreen .hint {
-  opacity: 0.36;
+  opacity: 0.48;
 }
 
 /* HUD strip inside veil */

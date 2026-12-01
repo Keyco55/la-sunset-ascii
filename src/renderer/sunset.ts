@@ -139,6 +139,24 @@ function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
   return [lerp(a[0], b[0], c), lerp(a[1], b[1], c), lerp(a[2], b[2], c)];
 }
 
+/**
+ * Evaluates a single celestial ocean-glitter layer with density- and alpha-continuous fade.
+ */
+function evalGlintLayer(
+  u: number,
+  axisU: number,
+  waveDx: number,
+  pathWidth: number,
+  shimmerBase: number,
+  strength: number,
+): number {
+  if (strength <= 0.005) return 0;
+  const dist = Math.abs(u - (axisU + waveDx * 0.7));
+  const raw = Math.exp(-Math.pow(dist / pathWidth, 2)) * shimmerBase;
+  const thresh = lerp(1.02, 0.5, smooth(strength));
+  return smooth((raw - thresh) / 0.24) * smooth(strength / 0.3);
+}
+
 function qBez(
   p0x: number,
   p0y: number,
@@ -584,6 +602,30 @@ export class LaSunsetRenderer {
     }
   }
 
+  /**
+   * Additive-safe overlay paint for stars, fireflies & water light reflections so bright twilight skies never get darkened.
+   */
+  private paintLightCell(
+    col: number,
+    row: number,
+    depth: number,
+    glyph: number,
+    lr: number,
+    lg: number,
+    lb: number,
+    glow = 0,
+    wash = 0.36,
+  ) {
+    if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return;
+    const k = row * this.cols + col;
+    if (depth > this.depthBuf[k]) return;
+    const hasBg = this.glyphBuf[k] >= 0;
+    const r = hasBg ? clamp(Math.max(lr, this.rBuf[k] + lr * 0.68), 0, 255) : lr;
+    const g = hasBg ? clamp(Math.max(lg, this.gBuf[k] + lg * 0.68), 0, 255) : lg;
+    const b = hasBg ? clamp(Math.max(lb, this.bBuf[k] + lb * 0.68), 0, 255) : lb;
+    this.paintCell(col, row, depth, glyph, r, g, b, glow, wash);
+  }
+
   private drawSegmentUV(
     u0: number,
     v0: number,
@@ -688,7 +730,8 @@ export class LaSunsetRenderer {
     let sunVNorm = 0.2;
     let sunAlpha = 1.0;
     let sunBeamAmp = 0.22;
-    let glitterStrength = 0.72;
+    let sunGlitter = 0.78;
+    let moonGlitter = 0.0;
     let starAlpha = 0.0;
     let moonAlpha = 0.0;
     let duskPower = 0.0; // gradual pier boardwalk + Ferris wheel lighting
@@ -699,8 +742,9 @@ export class LaSunsetRenderer {
       phaseLabel = "afternoon";
       sunVNorm = lerp(0.19, 0.25, f);
       sunAlpha = 1.0;
-      sunBeamAmp = 0.18;
-      glitterStrength = 0.85;
+      sunBeamAmp = lerp(0.18, 0.2, f);
+      sunGlitter = lerp(0.78, 0.86, smooth(f));
+      moonGlitter = 0.0;
       duskPower = 0.0;
     } else if (ct < 7.8) {
       const f = (ct - 2.8) / 5.0;
@@ -708,8 +752,9 @@ export class LaSunsetRenderer {
       phaseLabel = "golden hour";
       sunVNorm = lerp(0.25, 0.4, smooth(f));
       sunAlpha = 1.0;
-      sunBeamAmp = lerp(0.2, 0.44, f);
-      glitterStrength = 1.0;
+      sunBeamAmp = lerp(0.2, 0.46, smooth(f));
+      sunGlitter = lerp(0.86, 1.0, smooth(f));
+      moonGlitter = 0.0;
       duskPower = smooth((f - 0.25) / 0.75) * 0.34;
     } else if (ct < 34.5) {
       const f = (ct - 7.8) / 26.7;
@@ -719,33 +764,38 @@ export class LaSunsetRenderer {
       phaseLabel = "pink sunset";
       sunVNorm = lerp(0.4, horizonV + 0.055, f);
       sunAlpha = clamp(1 - smooth((sunVNorm - (horizonV - 0.01)) / 0.06), 0, 1);
-      sunBeamAmp = (1 - towardNight * 0.58) * 0.48;
-      glitterStrength = lerp(1.0, 0.68, towardNight);
+      sunBeamAmp = lerp(0.46, 0.0, smooth((f - 0.5) / 0.45));
+      // Solar glitter gradually thins out while lunar glitter swells across the late-sunset overlap
+      sunGlitter = 1 - smooth((f - 0.56) / 0.4);
       starAlpha = smooth((f - 0.54) / 0.46) * 0.65;
-      moonAlpha = smooth((f - 0.66) / 0.34) * 0.55;
+      moonAlpha = smooth((f - 0.6) / 0.4) * 0.62;
+      moonGlitter = smooth((f - 0.62) / 0.38) * 0.62;
       // Smooth progressive illumination of Santa Monica Pier & Pacific Wheel
       duskPower = lerp(0.34, 0.98, smooth(f / 0.78));
     } else if (ct < 55.0) {
       const f = (ct - 34.5) / 20.5;
       pal = blendPalette(PAL_PINK, PAL_NIGHT, 0.52 + 0.48 * smooth(f / 0.2));
       phaseLabel = "starry night";
-      sunVNorm = horizonV + 0.09;
+      sunVNorm = horizonV + 0.055 + 0.035 * smooth(f / 0.2);
       sunAlpha = 0.0;
-      sunBeamAmp = 0.04;
-      glitterStrength = 0.25;
+      sunBeamAmp = 0.0;
+      sunGlitter = 0.0;
       starAlpha = 0.65 + 0.35 * smooth(f / 0.2);
-      moonAlpha = 0.55 + 0.45 * smooth(f / 0.2);
-      duskPower = 1.0;
+      moonAlpha = 0.62 + 0.38 * smooth(f / 0.22);
+      // Moonlight shimmer peaks gently in early night then dissolves smoothly into calm deep-night sea
+      moonGlitter = (0.62 + 0.06 * smooth(f / 0.24)) * (1 - smooth((f - 0.24) / 0.56));
+      duskPower = lerp(0.98, 1.0, smooth(f / 0.15));
     } else {
       const f = (ct - 55.0) / 5.0;
       const toDawn = smooth(f / 0.5);
       const toDay = smooth((f - 0.5) / 0.5);
       pal = blendPalette(blendPalette(PAL_NIGHT, PAL_DAWN, toDawn), PAL_DAY, toDay);
       phaseLabel = f < 0.6 ? "dawn" : "afternoon";
-      sunVNorm = lerp(horizonV + 0.06, 0.19, smooth(f));
+      sunVNorm = lerp(horizonV + 0.09, 0.19, smooth(f));
       sunAlpha = smooth((f - 0.35) / 0.5);
       sunBeamAmp = 0.18 * toDay;
-      glitterStrength = lerp(0.3, 0.85, toDay);
+      sunGlitter = 0.78 * smooth((f - 0.42) / 0.58);
+      moonGlitter = 0.0;
       starAlpha = 1 - smooth(f / 0.55);
       moonAlpha = 1 - smooth(f / 0.45);
       duskPower = clamp(1 - smooth(f / 0.65), 0, 1);
@@ -917,16 +967,17 @@ export class LaSunsetRenderer {
             refCol[2] * (0.64 + 0.28 * trough) + 12,
           ];
 
-          // Glitter path beneath current sun/moon axis
-          const glareU = sunAlpha > 0.15 ? sunU : moonU;
+          // Continuous dual-layer sun & moon glitter (zero abrupt cutoffs!)
           const pathWidth = 0.036 + waterDepth * 0.21;
-          const distFromAxis = Math.abs(u - (glareU + waveDx * 0.7));
-          const coneMask = Math.exp(-Math.pow(distFromAxis / pathWidth, 2)) * glitterStrength;
           const sparkWave =
             (0.5 + 0.5 * Math.sin(u * 96 + nowSec * 4.0 + v * 46)) *
             (0.5 + 0.5 * Math.cos(v * 138 - nowSec * 3.5 - u * 31));
           const jitter = hash2(col * 3 + Math.floor(nowSec * 7), row * 5);
-          const sparkleHit = coneMask * (sparkWave * 0.85 + jitter * 0.35);
+          const shimmerBase = sparkWave * 0.85 + jitter * 0.35;
+
+          const sunGlint = evalGlintLayer(u, sunU, waveDx, pathWidth, shimmerBase, sunGlitter);
+          const moonGlint = evalGlintLayer(u, moonU, waveDx, pathWidth, shimmerBase, moonGlitter);
+          const glintTotal = clamp(sunGlint + moonGlint, 0, 1);
 
           let rippleStrength = 0;
           for (let ri = 0; ri < this.ripples.length; ri++) {
@@ -950,15 +1001,13 @@ export class LaSunsetRenderer {
             Math.exp(-Math.pow(surfDist2 / 0.01, 2)) * 0.46,
           );
 
-          const isGlint = sparkleHit > 0.52;
+          const isSparkle = glintTotal > 0.28;
           const isHighRipple = rippleStrength > 0.26;
-          if (isGlint) sparkleCount++;
+          if (isSparkle) sparkleCount++;
 
           let glyph = WATER_GLYPHS[clamp(Math.floor((0.25 + trough * 0.55) * 4), 1, 5)];
-          if (isGlint) {
-            glyph = sparkleHit > 0.7 ? gIdx("✦") : gIdx("*");
-            const gCol = sunAlpha > 0.15 ? mixRgb(sunColorCore, sunColorHalo, 0.35) : [214, 224, 255];
-            wRgb = mixRgb(wRgb, gCol as Rgb, clamp((sparkleHit - 0.45) * 1.9, 0.3, 0.96));
+          if (isSparkle) {
+            glyph = glintTotal > 0.62 ? gIdx("✦") : gIdx("*");
           } else if (isHighRipple) {
             glyph = rippleStrength > 0.6 ? gIdx("*") : gIdx("~");
             wRgb = mixRgb(wRgb, pal.h, clamp(rippleStrength, 0, 0.92));
@@ -967,10 +1016,20 @@ export class LaSunsetRenderer {
             wRgb = mixRgb(wRgb, mixRgb(pal.h, [255, 248, 252], 0.45), clamp((surfMask - 0.28) * 0.85, 0, 0.78));
           }
 
+          if (glintTotal > 0.005) {
+            const sunGlintCol = mixRgb(sunColorCore, sunColorHalo, 0.35);
+            const moonGlintCol: Rgb = [214, 224, 255];
+            const glintSum = sunGlint + moonGlint;
+            const glintRgb = mixRgb(sunGlintCol, moonGlintCol, glintSum > 0.001 ? moonGlint / glintSum : 0);
+            wRgb = mixRgb(wRgb, glintRgb, glintTotal * 0.94);
+          }
+
           const r = clamp(wRgb[0] + beamBoost * sunColorHalo[0] * 0.5, 0, 255) * sceneReveal;
           const g = clamp(wRgb[1] + beamBoost * sunColorHalo[1] * 0.42, 0, 255) * sceneReveal;
           const b = clamp(wRgb[2] + beamBoost * sunColorHalo[2] * 0.42, 0, 255) * sceneReveal;
-          const glow = isGlint ? 0.34 * sceneReveal : isHighRipple ? 0.28 * sceneReveal : 0;
+          const glintGlow = 0.34 * glintTotal * sceneReveal;
+          const rippleGlow = isHighRipple ? 0.28 * sceneReveal : 0;
+          const glow = Math.max(glintGlow, rippleGlow);
           this.paintCell(col, row, 900, glyph, r, g, b, glow, 0.36);
         } else {
           // Coastal sandy cove adapted cleanly to solar time + right bluff palm shadow
@@ -1032,13 +1091,22 @@ export class LaSunsetRenderer {
         const tw = 0.42 + 0.58 * Math.sin(nowSec * 1.8 + s.phase);
         const lum = s.alpha * tw * starAlpha;
         if (lum < 0.25) continue;
-        this.paintCell(col, row, 940, s.glyph, 245 * lum, 232 * lum, 255 * lum, lum > 0.68 ? 0.28 : 0, 0.35);
+        const sk = row * cols + col;
+        const bgLum =
+          this.glyphBuf[sk] >= 0 ? (this.rBuf[sk] * 0.3 + this.gBuf[sk] * 0.45 + this.bBuf[sk] * 0.25) / 255 : 0;
+        const skyContrast = smooth((lum - bgLum * 0.72) / 0.36);
+        if (skyContrast <= 0.04) continue;
+        const starMul = lum * skyContrast;
+        this.paintLightCell(col, row, 940, s.glyph, 245 * starMul, 232 * starMul, 255 * starMul, lum > 0.68 ? 0.28 * skyContrast : 0, 0.35);
 
-        // Mirrored faint star sparkles on calm night water!
-        if (i % 3 === 0 && lum > 0.55) {
+        // Mirrored faint star sparkles on calm night water (smooth luminance-safe fade)
+        if (i % 3 === 0 && lum > 0.45) {
           const refV = horizonV + (horizonV - sv) * 0.65;
           if (refV < shoreYAt(su)) {
-            this.paintCell(col, Math.round(refV * rows), 890, gIdx("·"), 210 * lum * 0.55, 220 * lum * 0.55, 255 * lum * 0.55, 0.1, 0.35);
+            const refMul = lum * smooth((lum - 0.45) / 0.3) * skyContrast * 0.55;
+            if (refMul > 0.06) {
+              this.paintLightCell(col, Math.round(refV * rows), 890, gIdx("·"), 210 * refMul, 220 * refMul, 255 * refMul, 0.1 * refMul, 0.35);
+            }
           }
         }
       }
@@ -1086,12 +1154,12 @@ export class LaSunsetRenderer {
       this.paintCell(pc, pr + 1, 719, gIdx("|"), pierSteel[0] * sceneReveal, pierSteel[1] * sceneReveal, pierSteel[2] * sceneReveal, 0, 0.14);
       if (lampOn > 0.05) {
         const amb: Rgb = [255, 212, 128];
-        this.paintCell(pc, pr, 716, gIdx(lampOn > 0.6 ? "✦" : "·"), amb[0] * lampOn * sceneReveal, amb[1] * lampOn * sceneReveal, amb[2] * lampOn * sceneReveal, 0.34 * lampOn * sceneReveal, 0.36);
+        this.paintLightCell(pc, pr, 716, gIdx(lampOn > 0.6 ? "✦" : "·"), amb[0] * lampOn * sceneReveal, amb[1] * lampOn * sceneReveal, amb[2] * lampOn * sceneReveal, 0.34 * lampOn * sceneReveal, 0.36);
         // Water column reflection beneath lit pier streetlamp
         const refV = horizonV + 0.025;
         if (refV < shoreYAt(pu)) {
           const wOff = Math.round(Math.sin(nowSec * 3.1 + p) * 0.5);
-          this.paintCell(pc + wOff, Math.round(refV * rows), 885, gIdx("~"), amb[0] * lampOn * 0.5, amb[1] * lampOn * 0.5, amb[2] * lampOn * 0.5, 0.14 * lampOn, 0.3);
+          this.paintLightCell(pc + wOff, Math.round(refV * rows), 885, gIdx("~"), amb[0] * lampOn * 0.5, amb[1] * lampOn * 0.5, amb[2] * lampOn * 0.5, 0.14 * lampOn, 0.3);
         }
       }
     }
@@ -1211,7 +1279,7 @@ export class LaSunsetRenderer {
           const rCol = Math.round((rx + wWave) * cols);
           const rRow = Math.round(refY * rows);
           const refFade = (1 - (refY - horizonV) / 0.3) * podOn * (isGondola ? 0.78 : 0.42);
-          this.paintCell(
+          this.paintLightCell(
             rCol,
             rRow,
             880,
@@ -1460,15 +1528,14 @@ export class LaSunsetRenderer {
         0.38,
       );
 
-      // 4. Tall Slanted Timber Pole & Hero 27-Col Domed Striped Beach Parasol
+      // 4. Straight Vertical Timber Pole & Hero 27-Col Domed Striped Beach Parasol
       for (let pyOff = 1; pyOff <= 11; pyOff++) {
-        const pCol = bc - Math.round((pyOff / 11) * 2.2);
         const pRow = br - pyOff;
         const pRgb = mixRgb(chairWood, lanternWarm, lanternOn * 0.34 * (1 - pyOff / 12));
-        this.paintCell(pCol, pRow, 345, gIdx(pyOff % 4 === 0 ? "\\" : "|"), pRgb[0], pRgb[1], pRgb[2], 0, 0.24);
+        this.paintCell(bc, pRow, 345, gIdx("|"), pRgb[0], pRgb[1], pRgb[2], 0, 0.24);
       }
 
-      const umbC = bc - 2;
+      const umbC = bc;
       const umbBaseR = br - 11;
       for (let dc = -13; dc <= 13; dc++) {
         const ad = Math.abs(dc);
@@ -1529,7 +1596,7 @@ export class LaSunsetRenderer {
         if (pulse < 0.35) continue;
         const mRgb: Rgb = m.warm ? [255, 224, 178] : [255, 146, 206];
         const amp = (0.62 + 0.38 * pulse) * moteVis;
-        this.paintCell(c, r, 250, m.glyph, mRgb[0] * amp, mRgb[1] * amp, mRgb[2] * amp, 0.36 * amp, 0.36);
+        this.paintLightCell(c, r, 250, m.glyph, mRgb[0] * amp, mRgb[1] * amp, mRgb[2] * amp, 0.36 * amp, 0.36);
       }
     }
 

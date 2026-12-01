@@ -14,7 +14,6 @@ const skyStage = mustEl<HTMLElement>("sky-stage");
 const skyCanvas = mustEl<HTMLCanvasElement>("sky-canvas");
 const soundBtn = mustEl<HTMLButtonElement>("sound-btn");
 const clockVal = mustEl<HTMLElement>("clock-val");
-const hintEl = mustEl<HTMLElement>("hint");
 
 const hudPhase = mustEl<HTMLElement>("hud-phase");
 const hudSparkles = mustEl<HTMLElement>("hud-sparkles");
@@ -65,14 +64,6 @@ const syncSize = () => {
 syncSize();
 new ResizeObserver(syncSize).observe(skyStage);
 
-let hasInteracted = false;
-const fadeHint = () => {
-  if (!hasInteracted) {
-    hasInteracted = true;
-    hintEl.classList.add("faded");
-  }
-};
-
 let activePointerId: number | null = null;
 let downX = 0;
 let downY = 0;
@@ -91,7 +82,6 @@ skyStage.addEventListener("pointerdown", (e) => {
   skyStage.classList.add("dragging");
   renderer.setDragging(true);
   skyStage.setPointerCapture(e.pointerId);
-  fadeHint();
 });
 
 skyStage.addEventListener("pointermove", (e) => {
@@ -127,7 +117,6 @@ skyStage.addEventListener(
   (e) => {
     e.preventDefault();
     renderer.zoomBy(1 - e.deltaY * 0.0007);
-    fadeHint();
   },
   { passive: false },
 );
