@@ -1,6 +1,7 @@
 import "./styles.css";
 import { LaSunsetRenderer } from "./renderer/sunset";
 import { CodeConsole } from "./console";
+import { BgmController, type AudioUiState } from "./audio";
 
 function mustEl<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -8,15 +9,17 @@ function mustEl<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+const stageEl = mustEl<HTMLElement>("stage");
 const skyStage = mustEl<HTMLElement>("sky-stage");
 const skyCanvas = mustEl<HTMLCanvasElement>("sky-canvas");
+const soundBtn = mustEl<HTMLButtonElement>("sound-btn");
 const clockVal = mustEl<HTMLElement>("clock-val");
 const hintEl = mustEl<HTMLElement>("hint");
 
 const hudPhase = mustEl<HTMLElement>("hud-phase");
 const hudSparkles = mustEl<HTMLElement>("hud-sparkles");
+const hudLights = mustEl<HTMLElement>("hud-lights");
 const hudRipples = mustEl<HTMLElement>("hud-ripples");
-const hudSwing = mustEl<HTMLElement>("hud-swing");
 const hudStatus = mustEl<HTMLElement>("hud-status");
 
 const consolePane = mustEl<HTMLElement>("console-pane");
@@ -25,9 +28,43 @@ const codeBody = mustEl<HTMLElement>("code-body");
 const renderer = new LaSunsetRenderer(skyCanvas);
 const codeConsole = new CodeConsole(consolePane, codeBody);
 
+const syncSoundUi = (state: AudioUiState) => {
+  if (state === "playing") {
+    soundBtn.textContent = "♪ sound on";
+    soundBtn.classList.add("playing");
+  } else if (state === "muted") {
+    soundBtn.textContent = "♪ muted";
+    soundBtn.classList.remove("playing");
+  } else {
+    soundBtn.textContent = "♪ tap for sound";
+    soundBtn.classList.remove("playing");
+  }
+};
+
+const bgm = new BgmController("/audio/good-and-plenty.mp3", syncSoundUi);
+// Attempt immediate gentle fade-in if browser policy permits; otherwise gesture unlock activates smoothly
+void bgm.tryStart();
+
+const unlockAudioOnce = () => {
+  if (bgm.getState() === "waiting") {
+    void bgm.tryStart();
+  }
+  window.removeEventListener("pointerdown", unlockAudioOnce);
+  window.removeEventListener("touchstart", unlockAudioOnce);
+  window.removeEventListener("keydown", unlockAudioOnce);
+};
+window.addEventListener("pointerdown", unlockAudioOnce, { passive: true });
+window.addEventListener("touchstart", unlockAudioOnce, { passive: true });
+window.addEventListener("keydown", unlockAudioOnce);
+
+soundBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  void bgm.toggleMute();
+});
+
 const syncSize = () => {
   const rect = skyStage.getBoundingClientRect();
-  renderer.resize(rect.width, rect.height);
+  renderer.queueResize(rect.width, rect.height);
 };
 syncSize();
 new ResizeObserver(syncSize).observe(skyStage);
@@ -48,6 +85,7 @@ let lastY = 0;
 let movedDist = 0;
 
 skyStage.addEventListener("pointerdown", (e) => {
+  if ((e.target as HTMLElement).closest("#sound-btn")) return;
   activePointerId = e.pointerId;
   downX = e.clientX;
   downY = e.clientY;
@@ -68,7 +106,7 @@ skyStage.addEventListener("pointermove", (e) => {
   lastY = e.clientY;
   movedDist += Math.hypot(dx, dy);
 
-  renderer.panBy(dx * 0.0022, dy * 0.0016, dx);
+  renderer.panBy(dx * 0.0022, dy * 0.0016);
 });
 
 const endPointer = (e: PointerEvent) => {
@@ -77,7 +115,6 @@ const endPointer = (e: PointerEvent) => {
   skyStage.classList.remove("dragging");
   renderer.setDragging(false);
 
-  // Clean tap / click spawns a shimmering pink-gold ocean ripple or nudges swing
   if (movedDist < 8) {
     const rect = skyStage.getBoundingClientRect();
     const u = (downX - rect.left) / Math.max(1, rect.width);
@@ -99,45 +136,50 @@ skyStage.addEventListener(
   { passive: false },
 );
 
-skyStage.addEventListener("dblclick", () => {
+skyStage.addEventListener("dblclick", (e) => {
+  if ((e.target as HTMLElement).closest("#sound-btn")) return;
   renderer.resetView();
-});
-
-window.addEventListener("keydown", (e) => {
-  if (e.code === "Space") {
-    e.preventDefault();
-    fadeHint();
-    renderer.nudgeBreeze(1.0);
-  }
 });
 
 const syncHud = (stats: ReturnType<typeof renderer.getStatsSnapshot>) => {
   hudPhase.textContent = stats.phaseLabel;
   hudPhase.className =
-    stats.phaseLabel === "coral dusk"
+    stats.phaseLabel === "golden hour"
       ? "v warm"
-      : stats.phaseLabel === "gold dusk"
-        ? "v gold"
-        : "v";
+      : stats.phaseLabel === "pink sunset" || stats.phaseLabel === "dawn"
+        ? "v"
+        : "v gold";
 
   hudSparkles.textContent = stats.sparklesCount.toLocaleString("en-US");
+  hudLights.textContent = `${Math.round(stats.pierLightPct)}%`;
   hudRipples.textContent = String(stats.ripplesCount);
-  const deg = stats.swingDeg;
-  hudSwing.textContent = `${deg >= 0 ? "+" : ""}${deg.toFixed(1)}°`;
 
   const fpsVal = stats.fps > 0 ? stats.fps : 60;
   hudStatus.textContent = `ascii sunset · ${fpsVal} fps`;
 };
 
+let codeFinishedAt = -1;
+let enteredFullscreen = false;
 let lastHudSync = 0;
+
 const loop = (now: number) => {
+  bgm.tickFallbackVolume(now);
+
   const progress = codeConsole.tick(now);
   renderer.setProgress(progress);
-  const stats = renderer.render(now);
 
+  if (!enteredFullscreen && progress >= 1) {
+    if (codeFinishedAt < 0) codeFinishedAt = now;
+    if (now - codeFinishedAt >= 750) {
+      enteredFullscreen = true;
+      stageEl.classList.add("fullscreen");
+    }
+  }
+
+  const stats = renderer.render(now);
   clockVal.textContent = `t ${stats.timeSec.toFixed(2).padStart(5, "0")}s`;
 
-  if (now - lastHudSync >= 100) {
+  if (!enteredFullscreen && now - lastHudSync >= 100) {
     lastHudSync = now;
     syncHud(stats);
   }

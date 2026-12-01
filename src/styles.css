@@ -54,14 +54,15 @@ body {
   overflow: hidden;
 }
 
-/* LA Pink Sunset ASCII Canvas — top 58% for rich mobile & desktop detail */
+/* Split intro: top 56% sky canvas, bottom console -> fades & expands to 100% fullscreen */
 .sky {
   position: relative;
-  flex: 0 0 58%;
+  flex: 1 1 56%;
   min-height: 0;
   background: #000;
   cursor: grab;
   touch-action: none;
+  transition: flex-basis 1.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sky.dragging {
@@ -74,17 +75,54 @@ body {
   height: 100%;
 }
 
+.sound-btn {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 4.5%;
+  z-index: 4;
+  appearance: none;
+  background: rgba(16, 10, 24, 0.42);
+  border: 1px solid rgba(255, 160, 204, 0.3);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  color: #f6b6d2;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 0.5s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.sound-btn:hover {
+  background: rgba(34, 16, 44, 0.65);
+  border-color: rgba(255, 178, 214, 0.58);
+}
+
+.sound-btn.playing {
+  opacity: 0.46;
+  background: rgba(12, 8, 20, 0.28);
+  border-color: rgba(255, 160, 204, 0.18);
+}
+
+.sound-btn.playing:hover {
+  opacity: 0.92;
+}
+
 .clock {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   right: 4.5%;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 9.5px;
   letter-spacing: 0.03em;
   color: #f3a6c8;
-  opacity: 0.94;
+  opacity: 0.86;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
@@ -100,27 +138,35 @@ body {
 
 .hint {
   position: absolute;
-  bottom: 7px;
+  bottom: max(10px, env(safe-area-inset-bottom));
   right: 4.5%;
+  z-index: 4;
   font-size: 8.5px;
   letter-spacing: 0.04em;
-  color: #825f7b;
+  color: rgba(255, 206, 228, 0.58);
   opacity: 0.88;
   pointer-events: none;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.8s ease;
 }
 
 .hint.faded {
-  opacity: 0.3;
+  opacity: 0.25;
 }
 
-/* HUD strip below the sunset canvas */
+/* HUD strip below canvas during intro */
 .hud {
   flex: 0 0 auto;
+  max-height: 92px;
   padding: 6px 18px 8px;
   font-size: 9.5px;
   line-height: 13.5px;
   letter-spacing: 0.01em;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    opacity 0.9s ease,
+    max-height 1.35s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 1.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .handle {
@@ -184,15 +230,47 @@ body {
   height: 5px;
 }
 
-/* Terminal code pane */
+/* Terminal code pane during intro */
 .console {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 1 34%;
+  max-height: 44vh;
   min-height: 0;
   overflow: hidden;
   padding-top: 8px;
+  opacity: 1;
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 100%);
+  transition:
+    opacity 0.9s ease,
+    flex-basis 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Seamless fade-away into full-screen ASCII experience */
+.stage.fullscreen .sky {
+  flex: 1 0 100%;
+}
+
+.stage.fullscreen .hud {
+  opacity: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  pointer-events: none;
+}
+
+.stage.fullscreen .console {
+  opacity: 0;
+  flex-basis: 0%;
+  max-height: 0;
+  padding-top: 0;
+  pointer-events: none;
+}
+
+.stage.fullscreen .hint {
+  opacity: 0.36;
 }
 
 .code {
@@ -274,32 +352,6 @@ body {
   }
 }
 
-/* Closing twilight dedication */
-.farewell {
-  flex: 0 0 auto;
-  padding: 9px 18px calc(13px + env(safe-area-inset-bottom));
-  font-size: 10px;
-  line-height: 1.72;
-  letter-spacing: 0.01em;
-  color: #9e7f93;
-  animation: farewell 1.6s ease 1.1s both;
-}
-
-.farewell .sign {
-  color: #f095b6;
-}
-
-@keyframes farewell {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (min-width: 620px) {
   .stage {
     max-width: 500px;
@@ -309,7 +361,8 @@ body {
   }
 
   .hud,
-  .clock {
+  .clock,
+  .sound-btn {
     font-size: 10.5px;
   }
 
