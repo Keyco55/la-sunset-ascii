@@ -986,10 +986,10 @@ export class LaSunsetRenderer {
           const palmShadowX = 0.83 - (v - shoreV) * 0.14 + this.userPanX * 0.12;
           const dTrunkShadow = Math.abs(u - palmShadowX) / 0.1;
           const dCanopyShadow = Math.hypot((u - (0.78 + this.userPanX * 0.12)) * 1.4, (v - 0.87) * 3.8);
-          // Cast shade from sandy parasol & lounge mat on lower-left beach
-          const pSpotX = 0.295 + this.userPanX * 0.11;
-          const pSpotV = shoreV + 0.075 + this.userPanY * 0.22;
-          const dParasolShadow = Math.hypot((u - pSpotX) / 0.095, (v - pSpotV) / 0.032);
+          // Wide foreground shade cast by hero parasol & beach loungers across lower-left sand
+          const pSpotX = 0.3 + this.userPanX * 0.11;
+          const pSpotV = shoreV + 0.108 + this.userPanY * 0.22;
+          const dParasolShadow = Math.hypot((u - pSpotX) / 0.185, (v - pSpotV) / 0.052);
           const shadowAmount = clamp(
             Math.max(
               Math.exp(-(dTrunkShadow * dTrunkShadow) * 2.2) * 0.58,
@@ -1370,102 +1370,145 @@ export class LaSunsetRenderer {
         this.drawSegmentUV(gu, gv, gu + 0.012, gv - 0.03, 0.001, 360, gIdx("/"), pal.palm, pal.palmRim, sunU, sceneReveal, 0.1);
       }
 
-      // Coastal Sand Lounge Spot: Striped Beach Parasol + Beach Mat + Two Low Lounge Chairs + Dusk Lantern
-      const bu = 0.275 + pShift * 0.95;
-      const bv = shoreYAt(bu - this.userPanX * 0.09) + 0.072 + pShiftY;
+      // Hero Foreground Beach Spot (~2.2x scale): Striped Beach Parasol + Perspective Mat + Lounge Chairs + Lantern
+      const bu = 0.28 + pShift * 0.95;
+      const bv = shoreYAt(bu - this.userPanX * 0.09) + 0.105 + pShiftY;
       const bc = Math.round(bu * cols);
       const br = Math.round(bv * rows);
 
-      const lanternOn = smooth((duskPower - 0.2) / 0.4);
-      const stripeCoral: Rgb = mixRgb(pal.cloudRim, [242, 92, 134], 0.55);
-      const stripeCream: Rgb = mixRgb(pal.h, [255, 240, 218], 0.5);
-      const chairWood: Rgb = mixRgb(pal.palm, [164, 98, 108], 0.35 + 0.25 * sunAlpha);
-      const lanternWarm: Rgb = [255, 216, 136];
+      const lanternOn = smooth((duskPower - 0.18) / 0.4);
+      const stripeCoral: Rgb = mixRgb(pal.cloudRim, [244, 92, 138], 0.58);
+      const stripeCream: Rgb = mixRgb(pal.h, [255, 244, 222], 0.56);
+      const chairWood: Rgb = mixRgb(pal.palm, [168, 102, 112], 0.36 + 0.28 * sunAlpha);
+      const lanternWarm: Rgb = [255, 218, 136];
 
-      // 1. Woven Striped Beach Mat laying smoothly across the sandy cove
-      for (let dc = -6; dc <= 6; dc++) {
-        const isStripe = Math.abs(dc) % 2 === 0;
-        const matCol0 = mixRgb(isStripe ? stripeCoral : stripeCream, lanternWarm, lanternOn * 0.22 * (1 - Math.abs(dc) / 7));
-        this.paintCell(bc + dc, br, 348, gIdx(Math.abs(dc) >= 5 ? "-" : "="), matCol0[0] * sceneReveal, matCol0[1] * sceneReveal, matCol0[2] * sceneReveal, lanternOn * 0.08, 0.26);
-        if (Math.abs(dc) <= 5) {
-          const edgeCol = mixRgb(stripeCoral, pal.sandShadow, 0.45);
-          this.paintCell(bc + dc, br + 1, 349, gIdx("-"), edgeCol[0] * sceneReveal, edgeCol[1] * sceneReveal, edgeCol[2] * sceneReveal, 0, 0.18);
-        }
-      }
-
-      // 2. Two Low Angled Beach Sling Chairs flanking the beach mat
-      this.paintCell(bc - 5, br - 1, 344, gIdx("\\"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
-      this.paintCell(bc - 4, br - 1, 344, gIdx("_"), stripeCream[0] * 0.9, stripeCream[1] * 0.9, stripeCream[2] * 0.9, 0, 0.24);
-      this.paintCell(bc - 4, br, 344, gIdx("#"), stripeCream[0] * 0.92, stripeCream[1] * 0.92, stripeCream[2] * 0.92, 0, 0.28);
-      this.paintCell(bc - 3, br, 344, gIdx("="), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
-
-      this.paintCell(bc + 5, br - 1, 344, gIdx("/"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
-      this.paintCell(bc + 4, br - 1, 344, gIdx("_"), stripeCream[0] * 0.9, stripeCream[1] * 0.9, stripeCream[2] * 0.9, 0, 0.24);
-      this.paintCell(bc + 4, br, 344, gIdx("#"), stripeCream[0] * 0.92, stripeCream[1] * 0.92, stripeCream[2] * 0.92, 0, 0.28);
-      this.paintCell(bc + 3, br, 344, gIdx("="), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
-
-      // 3. Soft Dusk/Night Beach Lantern resting on mat between chairs
-      if (lanternOn > 0.04) {
-        const pulse = 0.82 + 0.18 * Math.sin(nowSec * 3.4);
-        this.paintCell(
-          bc,
-          br,
-          340,
-          gIdx("✦"),
-          lanternWarm[0] * lanternOn * pulse,
-          lanternWarm[1] * lanternOn * pulse,
-          lanternWarm[2] * lanternOn * pulse,
-          0.38 * lanternOn * pulse,
-          0.38,
-        );
-      }
-
-      // 4. Gently Slanted Beach Parasol Pole & Solid Striped Domed Canopy
-      for (let pyOff = 1; pyOff <= 6; pyOff++) {
-        const pCol = bc + (pyOff >= 4 ? -1 : 0);
-        const pRow = br - pyOff;
-        const pRgb = mixRgb(chairWood, lanternWarm, lanternOn * 0.35 * (1 - pyOff / 7));
-        this.paintCell(pCol, pRow, 346, gIdx(pyOff === 4 ? "\\" : "|"), pRgb[0], pRgb[1], pRgb[2], 0, 0.22);
-      }
-
-      const umbC = bc - 1;
-      const umbBaseR = br - 7;
-      for (let dc = -6; dc <= 6; dc++) {
-        const ad = Math.abs(dc);
-        const domeLift = ad <= 2 ? 2 : ad <= 4 ? 1 : 0;
-        const isCreamStripe = (dc + 8) % 3 === 1;
-        const sunTop = Math.exp(-Math.pow((dc + 2) / 5, 2)) * 0.35;
-        let canRgb = mixRgb(isCreamStripe ? stripeCream : stripeCoral, lanternWarm, lanternOn * 0.2 * (1 - ad / 7));
-        canRgb = mixRgb(canRgb, pal.cloudRim, sunTop * (0.4 + 0.4 * sunAlpha));
-
-        const topRow = umbBaseR - domeLift;
-        for (let rFill = topRow; rFill <= umbBaseR; rFill++) {
-          const isOuterEdge = rFill === topRow;
-          const isUnderside = !isOuterEdge && rFill === umbBaseR;
-          const drawCol = isUnderside
-            ? mixRgb(mixRgb(canRgb, pal.palm, 0.32), lanternWarm, lanternOn * 0.36 * (1 - ad / 6))
-            : canRgb;
-          const glyph =
-            isOuterEdge && ad === 6
-              ? gIdx(dc < 0 ? "/" : "\\")
-              : isUnderside
-                ? gIdx("~")
-                : gIdx(isCreamStripe ? "#" : "*");
+      // 1. Perspective Striped Beach Mat (27 cols wide x 4 rows deep)
+      for (let dr = -1; dr <= 2; dr++) {
+        const halfW = 10 + (dr + 1); // 10 -> 13 half-width perspective flare
+        for (let dc = -halfW; dc <= halfW; dc++) {
+          const ad = Math.abs(dc);
+          const isFringe = ad === halfW;
+          const isCreamStripe = Math.floor((dc + 15) / 3) % 2 === 0;
+          const distLantern = Math.hypot(dc * 0.45, dr) / 6.0;
+          const warmGlow = lanternOn * 0.26 * Math.max(0, 1 - distLantern);
+          const baseTone = isFringe ? mixRgb(stripeCream, pal.sandShadow, 0.28) : isCreamStripe ? stripeCream : stripeCoral;
+          const matCol = mixRgb(baseTone, lanternWarm, warmGlow);
+          const edgeShadow = dr === 2 ? 0.72 : dr === -1 ? 0.84 : 1.0;
+          const glyph = isFringe ? gIdx(":") : dr === 2 ? gIdx("-") : gIdx(isCreamStripe ? "=" : "#");
           this.paintCell(
-            umbC + dc,
-            rFill,
-            isOuterEdge ? 336 : 338,
+            bc + dc,
+            br + dr,
+            348 + dr,
             glyph,
-            drawCol[0] * sceneReveal,
-            drawCol[1] * sceneReveal,
-            drawCol[2] * sceneReveal,
-            lanternOn * (isUnderside ? 0.14 : 0.08),
-            isUnderside ? 0.34 : 0.42,
+            matCol[0] * edgeShadow * sceneReveal,
+            matCol[1] * edgeShadow * sceneReveal,
+            matCol[2] * edgeShadow * sceneReveal,
+            warmGlow * 0.35,
+            isFringe ? 0.24 : 0.36,
           );
         }
       }
-      // Subtle top finial & rim outline tip
-      this.paintCell(umbC, umbBaseR - 3, 335, gIdx("·"), stripeCream[0], stripeCream[1], stripeCream[2], 0, 0.24);
+
+      // 2. Two Sculpted Angled Beach Lounge Chairs (each ~7 cols wide x 4 rows tall!)
+      // Left Lounger (sloping backrest left -> seat center-left -> timber supports)
+      for (let s = 0; s <= 4; s++) {
+        // Reclined backrest sloping from (bc-11, br-4) down to (bc-7, br-1)
+        const lc = bc - 11 + s;
+        const lr = br - 4 + Math.floor(s * 0.75);
+        this.paintCell(lc, lr, 343, gIdx("\\"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+        this.paintCell(lc + 1, lr, 344, gIdx("#"), stripeCream[0] * 0.94, stripeCream[1] * 0.94, stripeCream[2] * 0.94, 0, 0.32);
+      }
+      for (let sc = -7; sc <= -4; sc++) {
+        this.paintCell(bc + sc, br - 1, 343, gIdx("="), stripeCoral[0], stripeCoral[1], stripeCoral[2], 0, 0.34);
+        this.paintCell(bc + sc, br, 344, gIdx("-"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+      }
+      this.paintCell(bc - 10, br, 345, gIdx("|"), chairWood[0], chairWood[1], chairWood[2], 0, 0.2);
+      this.paintCell(bc - 4, br + 1, 345, gIdx("|"), chairWood[0], chairWood[1], chairWood[2], 0, 0.2);
+
+      // Right Lounger (mirrored symmetrically)
+      for (let s = 0; s <= 4; s++) {
+        const rc = bc + 11 - s;
+        const rr = br - 4 + Math.floor(s * 0.75);
+        this.paintCell(rc, rr, 343, gIdx("/"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+        this.paintCell(rc - 1, rr, 344, gIdx("#"), stripeCream[0] * 0.94, stripeCream[1] * 0.94, stripeCream[2] * 0.94, 0, 0.32);
+      }
+      for (let sc = 4; sc <= 7; sc++) {
+        this.paintCell(bc + sc, br - 1, 343, gIdx("="), stripeCoral[0], stripeCoral[1], stripeCoral[2], 0, 0.34);
+        this.paintCell(bc + sc, br, 344, gIdx("-"), chairWood[0], chairWood[1], chairWood[2], 0, 0.22);
+      }
+      this.paintCell(bc + 10, br, 345, gIdx("|"), chairWood[0], chairWood[1], chairWood[2], 0, 0.2);
+      this.paintCell(bc + 4, br + 1, 345, gIdx("|"), chairWood[0], chairWood[1], chairWood[2], 0, 0.2);
+
+      // 3. Low Timber Side Table & Glowing Dusk Lantern between chairs
+      for (let tc = -1; tc <= 1; tc++) {
+        this.paintCell(bc + tc, br - 1, 342, gIdx("="), chairWood[0], chairWood[1], chairWood[2], 0, 0.24);
+      }
+      this.paintCell(bc - 1, br, 343, gIdx("|"), chairWood[0] * 0.85, chairWood[1] * 0.85, chairWood[2] * 0.85, 0, 0.2);
+      this.paintCell(bc + 1, br, 343, gIdx("|"), chairWood[0] * 0.85, chairWood[1] * 0.85, chairWood[2] * 0.85, 0, 0.2);
+
+      const pulse = 0.84 + 0.16 * Math.sin(nowSec * 3.2);
+      const glassCol = mixRgb(stripeCream, lanternWarm, lanternOn);
+      this.paintCell(
+        bc,
+        br - 2,
+        339,
+        gIdx(lanternOn > 0.22 ? "✦" : "◈"),
+        glassCol[0] * (0.45 + 0.55 * Math.max(sunAlpha, lanternOn)) * pulse,
+        glassCol[1] * (0.45 + 0.55 * Math.max(sunAlpha, lanternOn)) * pulse,
+        glassCol[2] * (0.45 + 0.55 * Math.max(sunAlpha, lanternOn)) * pulse,
+        lanternOn * 0.48 * pulse,
+        0.38,
+      );
+
+      // 4. Tall Slanted Timber Pole & Hero 27-Col Domed Striped Beach Parasol
+      for (let pyOff = 1; pyOff <= 11; pyOff++) {
+        const pCol = bc - Math.round((pyOff / 11) * 2.2);
+        const pRow = br - pyOff;
+        const pRgb = mixRgb(chairWood, lanternWarm, lanternOn * 0.34 * (1 - pyOff / 12));
+        this.paintCell(pCol, pRow, 345, gIdx(pyOff % 4 === 0 ? "\\" : "|"), pRgb[0], pRgb[1], pRgb[2], 0, 0.24);
+      }
+
+      const umbC = bc - 2;
+      const umbBaseR = br - 11;
+      for (let dc = -13; dc <= 13; dc++) {
+        const ad = Math.abs(dc);
+        const arch = Math.round(5.4 * Math.sqrt(Math.max(0, 1 - (ad / 13.6) * (ad / 13.6))));
+        const isCreamGore = Math.floor((dc + 15) / 4) % 2 === 0;
+        const sunRim = Math.exp(-Math.pow((dc + 4) / 7, 2)) * 0.38;
+        let goreCol = mixRgb(isCreamGore ? stripeCream : stripeCoral, lanternWarm, lanternOn * 0.22 * (1 - ad / 14));
+        goreCol = mixRgb(goreCol, pal.cloudRim, sunRim * (0.35 + 0.45 * sunAlpha));
+
+        const topRow = umbBaseR - arch;
+        for (let rFill = topRow; rFill <= umbBaseR; rFill++) {
+          const isOuter = rFill === topRow;
+          const isBottomBrim = rFill === umbBaseR;
+          const isUnderside = !isOuter && rFill >= umbBaseR - 1;
+          const colFill = isUnderside
+            ? mixRgb(mixRgb(goreCol, pal.palm, isBottomBrim ? 0.42 : 0.26), lanternWarm, lanternOn * 0.38 * (1 - ad / 13))
+            : goreCol;
+          const glyph =
+            isOuter && ad >= 11
+              ? gIdx(dc < 0 ? "/" : "\\")
+              : isBottomBrim
+                ? gIdx("~")
+                : isOuter
+                  ? gIdx(isCreamGore ? "#" : "*")
+                  : gIdx(isCreamGore ? "*" : "#");
+          this.paintCell(
+            umbC + dc,
+            rFill,
+            isOuter ? 335 : 337,
+            glyph,
+            colFill[0] * sceneReveal,
+            colFill[1] * sceneReveal,
+            colFill[2] * sceneReveal,
+            lanternOn * (isUnderside ? 0.14 : 0.06),
+            isUnderside ? 0.36 : 0.44,
+          );
+        }
+      }
+      // Subtle top wooden umbrella finial
+      this.paintCell(umbC, umbBaseR - 6, 334, gIdx("*"), stripeCream[0], stripeCream[1], stripeCream[2], 0, 0.26);
     }
 
     // -------------------------------------------------------------------------
