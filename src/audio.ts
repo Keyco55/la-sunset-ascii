@@ -1,7 +1,7 @@
 // Gentle Web Audio fade-in music controller for BGM (/audio/good-and-plenty.mp3)
-// Uses Web Audio GainNode so smooth volume ramping works on iOS Safari as well as desktop browsers.
+// Attempts immediate playback with smooth fade-in and silently unlocks on first user gesture if browser blocks autoplay.
 
-export type AudioUiState = "waiting" | "playing" | "muted";
+export type AudioUiState = "playing" | "muted" | "standby";
 
 const TARGET_GAIN = 0.72;
 const FADE_IN_SEC = 7.5;
@@ -10,7 +10,7 @@ export class BgmController {
   private audio: HTMLAudioElement;
   private ctx: AudioContext | null = null;
   private gainNode: GainNode | null = null;
-  private state: AudioUiState = "waiting";
+  private state: AudioUiState = "standby";
   private userMuted = false;
   private startedFade = false;
   private fadeStartMs = 0;
@@ -21,12 +21,15 @@ export class BgmController {
     this.audio = new Audio(src);
     this.audio.loop = true;
     this.audio.preload = "auto";
-    // Start silent; GainNode (or fallback HTMLAudio volume) drives natural slow fade-in
     this.audio.volume = 0;
   }
 
   public getState(): AudioUiState {
     return this.state;
+  }
+
+  public isUserMuted(): boolean {
+    return this.userMuted;
   }
 
   private setState(next: AudioUiState) {
@@ -51,7 +54,6 @@ export class BgmController {
       this.gainNode = gain;
       this.audio.volume = 1;
     } catch {
-      // Fallback to element volume if AudioContext creation is restricted
       this.ctx = null;
       this.gainNode = null;
     }
@@ -65,7 +67,7 @@ export class BgmController {
       try {
         await this.ctx.resume();
       } catch {
-        // Ignore resume errors until valid gesture
+        // Browser policy blocks resume until user gesture
       }
     }
 
@@ -79,7 +81,7 @@ export class BgmController {
       this.setState("playing");
       return true;
     } catch {
-      this.setState("waiting");
+      this.setState("standby");
       return false;
     }
   }
@@ -89,7 +91,6 @@ export class BgmController {
       const now = this.ctx.currentTime;
       this.gainNode.gain.cancelScheduledValues(now);
       this.gainNode.gain.setValueAtTime(Math.max(0.0001, this.gainNode.gain.value), now);
-      // Smooth exponential/ease-in feel: 2-stage ramp (quiet mist -> rich swell)
       if (target > 0.01 && durationSec >= 4) {
         this.gainNode.gain.linearRampToValueAtTime(target * 0.24, now + durationSec * 0.42);
         this.gainNode.gain.linearRampToValueAtTime(target, now + durationSec);
@@ -99,7 +100,6 @@ export class BgmController {
     }
   }
 
-  // Called in rAF loop as fallback for browsers without Web Audio GainNode
   public tickFallbackVolume(nowMs: number) {
     if (this.gainNode || this.state !== "playing" || !this.startedFade) return;
     const elapsed = (nowMs - this.fadeStartMs) / 1000;
@@ -109,12 +109,6 @@ export class BgmController {
   }
 
   public async toggleMute() {
-    if (this.state === "waiting") {
-      this.userMuted = false;
-      await this.tryStart();
-      return;
-    }
-
     if (this.state === "playing") {
       this.userMuted = true;
       this.setState("muted");
@@ -123,16 +117,23 @@ export class BgmController {
       window.setTimeout(() => {
         if (this.userMuted) this.audio.pause();
       }, 600);
+      return;
+    }
+
+    this.userMuted = false;
+    this.ensureGraph();
+    if (this.ctx && this.ctx.state === "suspended") {
+      await this.ctx.resume().catch(() => {});
+    }
+    await this.audio.play().catch(() => {});
+    if (!this.startedFade) {
+      this.startedFade = true;
+      this.fadeStartMs = performance.now();
+      this.rampGain(TARGET_GAIN, FADE_IN_SEC);
     } else {
-      this.userMuted = false;
-      this.ensureGraph();
-      if (this.ctx && this.ctx.state === "suspended") {
-        await this.ctx.resume().catch(() => {});
-      }
-      await this.audio.play().catch(() => {});
-      this.setState("playing");
-      this.rampGain(TARGET_GAIN, 1.4);
+      this.rampGain(TARGET_GAIN, 1.3);
       if (!this.gainNode) this.audio.volume = TARGET_GAIN;
     }
+    this.setState("playing");
   }
 }

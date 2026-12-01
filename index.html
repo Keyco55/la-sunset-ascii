@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -10,9 +10,9 @@
     <meta name="color-scheme" content="dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <title>🌴 LA Sunset 🌴</title>
-    <meta property="og:title" content="🌴 LA Sunset 🌴" />
-    <meta property="og:description" content="Santa Monica Bay · Day to Pink Sunset" />
+    <title>LA Sunset</title>
+    <meta property="og:title" content="LA Sunset" />
+    <meta property="og:description" content="Santa Monica Bay" />
     <meta property="og:type" content="website" />
     <link rel="icon" href="data:," />
   </head>
@@ -24,9 +24,9 @@
           type="button"
           class="sound-btn"
           id="sound-btn"
-          aria-label="배경 음악 켜기 또는 음소거"
+          aria-label="Toggle background music"
         >
-          ♪ tap for sound
+          ♪ sound
         </button>
         <div class="clock" id="clock">
           <span class="dot" aria-hidden="true"></span>
@@ -35,28 +35,30 @@
         <span class="hint" id="hint">drag · tap water · dblclick</span>
       </section>
 
-      <header class="hud" id="hud-pane">
-        <div class="handle">
-          @keyco <span class="handle-sub">· santa monica bay</span>
-        </div>
-        <div class="telemetry">
-          <span class="k">sky</span> <span class="v warm" id="hud-phase">afternoon</span>
-          <span class="k gap">sparkles</span> <span class="v" id="hud-sparkles">0</span>
-          <span class="k gap">pier</span> <span class="v gold" id="hud-lights">0%</span>
-          <span class="k gap">ripples</span> <span class="v" id="hud-ripples">0</span>
-        </div>
-        <div class="prompt-row">
-          <span class="prompt">$ python3 la_sunset.py</span>
-          <span class="status">
-            <span class="dot status-dot" aria-hidden="true"></span>
-            <span id="hud-status">ascii sunset · 60 fps</span>
-          </span>
-        </div>
-      </header>
+      <div class="terminal-veil" id="terminal-veil">
+        <header class="hud" id="hud-pane">
+          <div class="handle">
+            @keyco <span class="handle-sub">· santa monica bay</span>
+          </div>
+          <div class="telemetry">
+            <span class="k">sky</span> <span class="v warm" id="hud-phase">afternoon</span>
+            <span class="k gap">sparkles</span> <span class="v" id="hud-sparkles">0</span>
+            <span class="k gap">pier</span> <span class="v gold" id="hud-lights">0%</span>
+            <span class="k gap">ripples</span> <span class="v" id="hud-ripples">0</span>
+          </div>
+          <div class="prompt-row">
+            <span class="prompt">$ python3 la_sunset.py</span>
+            <span class="status">
+              <span class="dot status-dot" aria-hidden="true"></span>
+              <span id="hud-status">ascii sunset · 60 fps</span>
+            </span>
+          </div>
+        </header>
 
-      <section class="console" id="console-pane" aria-label="Source Code Console">
-        <div class="code" id="code-body"></div>
-      </section>
+        <section class="console" id="console-pane" aria-label="Source Code Console">
+          <div class="code" id="code-body"></div>
+        </section>
+      </div>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

@@ -5,9 +5,9 @@ const PYTHON_LINES = [
   "# la_sunset.py — california daylight -> pink sunset -> starry night",
   "import numpy as np, math",
   "",
-  "HORIZON = 0.505",
-  "PIER_WHEEL = (0.24, HORIZON - 0.088, 0.092)",
-  "CYCLE_SEC = 56.0",
+  "HORIZON = 0.485",
+  "PIER_WHEEL = (0.255, HORIZON - 0.095, 0.145)",
+  "CYCLE_SEC = 64.0  # short afternoon -> long pink sunset & starry night",
   "",
   "def solar_atmosphere(u, v, phase):",
   "    # blue sky -> golden amber -> pink dusk -> midnight indigo",
@@ -28,9 +28,9 @@ const PYTHON_LINES = [
   "def california_palms(u, v, t):",
   "    return curved_trunks(right=True) | wind_fronds(t)",
   "",
-  "# transition viewport into full-screen canvas ...",
+  "# lift translucent mist veil cleanly over full-bleed bay ...",
   "for frame in range(9999):",
-  "    step_la_horizon(frame * 0.016, expand_fullscreen=True)",
+  "    step_la_horizon(frame * 0.016, lift_veil=True)",
 ];
 
 const TOTAL_MS = 10500;

@@ -44,8 +44,6 @@ body {
 
 .stage {
   position: relative;
-  display: flex;
-  flex-direction: column;
   width: 100%;
   height: 100vh;
   height: 100svh;
@@ -54,15 +52,15 @@ body {
   overflow: hidden;
 }
 
-/* Split intro: top 56% sky canvas, bottom console -> fades & expands to 100% fullscreen */
+/* Fullscreen 100% locked canvas from frame 0 — zero resize jump or stretch when code lifts away */
 .sky {
-  position: relative;
-  flex: 1 1 56%;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   background: #000;
   cursor: grab;
   touch-action: none;
-  transition: flex-basis 1.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sky.dragging {
@@ -79,43 +77,39 @@ body {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   left: 4.5%;
-  z-index: 4;
+  z-index: 6;
   appearance: none;
-  background: rgba(16, 10, 24, 0.42);
-  border: 1px solid rgba(255, 160, 204, 0.3);
+  background: rgba(14, 8, 22, 0.36);
+  border: 1px solid rgba(255, 168, 208, 0.24);
   border-radius: 999px;
   padding: 4px 10px;
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.03em;
-  color: #f6b6d2;
+  color: #f4b2cf;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   cursor: pointer;
   touch-action: manipulation;
-  transition: opacity 0.5s ease, background 0.2s ease, border-color 0.2s ease;
+  transition: opacity 0.4s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .sound-btn:hover {
   background: rgba(34, 16, 44, 0.65);
-  border-color: rgba(255, 178, 214, 0.58);
+  border-color: rgba(255, 178, 214, 0.56);
 }
 
-.sound-btn.playing {
-  opacity: 0.46;
-  background: rgba(12, 8, 20, 0.28);
-  border-color: rgba(255, 160, 204, 0.18);
-}
-
-.sound-btn.playing:hover {
-  opacity: 0.92;
+.sound-btn.muted {
+  opacity: 0.55;
+  color: #9e7e92;
+  border-color: rgba(168, 130, 156, 0.22);
 }
 
 .clock {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   right: 4.5%;
-  z-index: 4;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -140,33 +134,68 @@ body {
   position: absolute;
   bottom: max(10px, env(safe-area-inset-bottom));
   right: 4.5%;
-  z-index: 4;
+  z-index: 6;
   font-size: 8.5px;
   letter-spacing: 0.04em;
-  color: rgba(255, 206, 228, 0.58);
-  opacity: 0.88;
+  color: rgba(255, 206, 228, 0.56);
+  opacity: 0.85;
   pointer-events: none;
-  transition: opacity 0.8s ease;
+  transition: opacity 0.9s ease;
 }
 
 .hint.faded {
-  opacity: 0.25;
+  opacity: 0.26;
 }
 
-/* HUD strip below canvas during intro */
+/* Translucent mist veil overlay over lower shoreline while intro code compiles & runs */
+.terminal-veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 43%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 26px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(5, 2, 10, 0.72) 18%,
+    rgba(3, 1, 8, 0.9) 42%,
+    #000 100%
+  );
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 100%);
+  pointer-events: none;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 1.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Mist dissolves gently downward, unveiling shoreline, pier & beach without resizing the scene! */
+.stage.fullscreen .terminal-veil {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.stage.fullscreen .hint {
+  opacity: 0.36;
+}
+
+/* HUD strip inside veil */
 .hud {
   flex: 0 0 auto;
-  max-height: 92px;
-  padding: 6px 18px 8px;
+  padding: 4px 18px 8px;
   font-size: 9.5px;
   line-height: 13.5px;
   letter-spacing: 0.01em;
-  overflow: hidden;
-  opacity: 1;
-  transition:
-    opacity 0.9s ease,
-    max-height 1.35s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 1.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .handle {
@@ -230,47 +259,15 @@ body {
   height: 5px;
 }
 
-/* Terminal code pane during intro */
+/* Terminal code pane */
 .console {
   position: relative;
-  flex: 0 1 34%;
-  max-height: 44vh;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  padding-top: 8px;
-  opacity: 1;
+  padding-top: 6px;
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 100%);
-  transition:
-    opacity 0.9s ease,
-    flex-basis 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-    max-height 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 1.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Seamless fade-away into full-screen ASCII experience */
-.stage.fullscreen .sky {
-  flex: 1 0 100%;
-}
-
-.stage.fullscreen .hud {
-  opacity: 0;
-  max-height: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  pointer-events: none;
-}
-
-.stage.fullscreen .console {
-  opacity: 0;
-  flex-basis: 0%;
-  max-height: 0;
-  padding-top: 0;
-  pointer-events: none;
-}
-
-.stage.fullscreen .hint {
-  opacity: 0.36;
 }
 
 .code {
@@ -304,7 +301,7 @@ body {
 }
 
 .ln.active {
-  background: #271022;
+  background: rgba(54, 18, 44, 0.72);
 }
 
 .ln.active .no {

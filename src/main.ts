@@ -29,24 +29,22 @@ const renderer = new LaSunsetRenderer(skyCanvas);
 const codeConsole = new CodeConsole(consolePane, codeBody);
 
 const syncSoundUi = (state: AudioUiState) => {
-  if (state === "playing") {
-    soundBtn.textContent = "♪ sound on";
-    soundBtn.classList.add("playing");
-  } else if (state === "muted") {
+  if (state === "muted") {
     soundBtn.textContent = "♪ muted";
-    soundBtn.classList.remove("playing");
+    soundBtn.classList.add("muted");
   } else {
-    soundBtn.textContent = "♪ tap for sound";
-    soundBtn.classList.remove("playing");
+    // Keep clean mute-only affordance while playing or silently queued for browser unlock
+    soundBtn.textContent = "♪ sound";
+    soundBtn.classList.remove("muted");
   }
 };
 
 const bgm = new BgmController("/audio/good-and-plenty.mp3", syncSoundUi);
-// Attempt immediate gentle fade-in if browser policy permits; otherwise gesture unlock activates smoothly
 void bgm.tryStart();
 
+// Retry silently once on first screen touch/key if browser autoplay policy deferred playback
 const unlockAudioOnce = () => {
-  if (bgm.getState() === "waiting") {
+  if (!bgm.isUserMuted() && bgm.getState() !== "playing") {
     void bgm.tryStart();
   }
   window.removeEventListener("pointerdown", unlockAudioOnce);
@@ -170,7 +168,7 @@ const loop = (now: number) => {
 
   if (!enteredFullscreen && progress >= 1) {
     if (codeFinishedAt < 0) codeFinishedAt = now;
-    if (now - codeFinishedAt >= 750) {
+    if (now - codeFinishedAt >= 650) {
       enteredFullscreen = true;
       stageEl.classList.add("fullscreen");
     }
